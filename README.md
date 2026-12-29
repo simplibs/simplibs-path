@@ -2,8 +2,8 @@
 
 [![PyPI](https://img.shields.io/pypi/v/simplibs-path)](https://pypi.org/project/simplibs-path/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
-[![tests](https://github.com/simplibs/simplibs-path/actions/workflows/tests.yml/badge.svg)](https://github.com/simplibs/simplibs-path/actions/workflows/tests.yml)
 [![Licence](https://img.shields.io/badge/licence-MIT-green)](https://github.com/simplibs/simplibs-path/blob/main/LICENSE)
+[![tests](https://github.com/simplibs/simplibs-path/actions/workflows/tests.yml/badge.svg)](https://github.com/simplibs/simplibs-path/actions/workflows/tests.yml)
 
 **Paths you can trust — normalize, check, ensure and scan, without surprises.**
 
