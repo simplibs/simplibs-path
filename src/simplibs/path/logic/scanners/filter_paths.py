@@ -1,23 +1,23 @@
-from collections.abc import Collection
+from collections.abc import Iterable
 from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathPredicate
+from ...exceptions import SimplibsPathError
 # Inners
-from ._helpers import as_path_predicate
+from ._tools import as_path_predicate
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError, materialize_iterators=True)
 def filter_paths(
-    paths: Collection[Path],
+    paths: Iterable[Path],
     rule: PathPredicate,
 ) -> list[Path]:
     """Keep only the paths that satisfy a Rule or callable predicate.
 
     Args:
-        paths: The paths to filter — a list, tuple or set (not a generator,
-            which cannot be validated without being consumed; wrap it in
-            `list(...)` first).
+        paths: The paths to filter — any iterable, also a generator such as
+            the result of `iter_paths`; it is read once.
         rule: A `Rule` or `(Path) -> bool` callable. A path is kept when it
             returns a truthy value.
 
@@ -40,12 +40,10 @@ _DESIGN_NOTES = """
 already have — the result of an earlier step, or paths from elsewhere —
 which is what `CollectFiles() >> FilterPaths(rule=...)` needs.
 
-## What Changed
-* **`rule` is required.** With `rule=None` the old version just copied the
-  list — a no-op that, as an action, could only be a mistake.
-* **`Collection[Path]` instead of `Iterable[Path]`.** `@validate_call`
-  checks `Iterable[...]` by iterating it, which would silently exhaust a
-  generator argument and then filter an empty list. A collection can be
-  checked and still used.
-* **`as_path_predicate`** replaces `getattr(rule, "is_valid", rule)`.
+## Signature Decisions
+* **`rule` is required.** Without a rule the call would only copy the list,
+  which as an action could only be a mistake.
+* **`Iterable[Path]` with `materialize_iterators=True`.** A generator is read
+  once into a tuple, so it can be both validated and filtered; without the
+  switch the validation would consume it.
 """

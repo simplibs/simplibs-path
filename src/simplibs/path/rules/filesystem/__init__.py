@@ -28,4 +28,5 @@ Rules that ask the filesystem about a path. Each is a thin wrapper: pathlib
 | `IsPathWritable` | Rule | A path that could be written to now, with no side effects.     |
 | `IsSymlink`      | Rule | The path itself is a symbolic link.                            |
 | `PathExists`     | Rule | Something exists at the path.                                  |
+| `_tools` | Folder | Steps of the filesystem rules. |
 """

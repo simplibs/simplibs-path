@@ -30,6 +30,7 @@ def count_files(root: PathLike) -> int:
 * [`PathLike`](#pathlike)
 * [`PathPredicate`](#pathpredicate)
 * [`RecursionDepth`](#recursiondepth)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../README.md#-annotations--shared-validatable-annotations)
 
@@ -43,6 +44,9 @@ every path parameter in the library.
 **Definition:**
 
 ```python
+from pathlib import Path
+from simplibs.types import str_not_blank
+
 PathLike = str_not_blank | Path
 ```
 
@@ -53,10 +57,12 @@ PathLike = str_not_blank | Path
 **Example usage:**
 
 ```python
+from simplibs.rules import IsTyping
+
 IsTyping(PathLike).is_valid("src")       # -> True
 IsTyping(PathLike).is_valid("")          # -> False
 
-normalize_path("")                       # raises ValidationError, not "the current directory"
+normalize_path("")                       # -> raises ValidationError: a blank path, not "the current directory"
 ```
 
 **Why a blank string is rejected.** `Path("")` and `Path("   ")` do not fail — they quietly
@@ -112,6 +118,8 @@ How deep a directory scan may go: `True`, `False` or a non-negative integer.
 **Definition:**
 
 ```python
+from simplibs.rules import is_bool, is_int, ge
+
 RecursionDepth = Annotated[bool | int, is_bool | (is_int & ge(0))]
 ```
 
@@ -130,13 +138,21 @@ RecursionDepth = Annotated[bool | int, is_bool | (is_int & ge(0))]
 ```python
 collect_files("project", recursive=False)     # just the top level
 collect_files("project", recursive=2)         # two levels down
-collect_files("project", recursive=-1)        # raises ValidationError
+collect_files("project", recursive=-1)        # -> raises ValidationError: a negative depth
 ```
 
 **Why `bool | int`.** `True`/`False` are the readable spellings of "all" and "none", while an
 integer is a precise limit. Inside the scanners `True` is told apart from `1` with an
 *identity* check (`recursive is True`) — `1 == True` in Python, so an equality check would
 turn "depth 1" into "unlimited".
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+It raises no cards of its own: a rejected value is reported by whatever validates the annotation.
 
 [▲ Back to top](#-table-of-contents)
 

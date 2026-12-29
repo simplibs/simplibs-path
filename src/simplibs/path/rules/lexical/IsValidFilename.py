@@ -3,9 +3,9 @@ from typing import Any
 from simplibs.exception import ValidationError
 from simplibs.rules import Rule
 # Outers
+from ...commons import find_filename_problem, build_not_a_path_exception
+from ...exceptions import SimplibsPathError
 from ...logic.checks import is_valid_filename
-from ...logic.checks._helpers import find_filename_problem
-from .._helpers import build_not_a_path_exception
 from .._validations import raise_rule_param_not_bool_error
 
 
@@ -40,6 +40,8 @@ class IsValidFilename(Rule):
     @staticmethod
     def _name_of(value: Any) -> str | None:
         """The text to judge: a str as it is, a Path by its final name, anything else None."""
+
+        # 1. Only str and Path carry a name
         if isinstance(value, str):
             return value
         if isinstance(value, Path):
@@ -83,6 +85,7 @@ class IsValidFilename(Rule):
                 value=value,
                 value_name=value_name,
                 context=context,
+                exception=(SimplibsPathError,),
             )
 
         # 2. Ask what exactly is wrong with the name
@@ -97,8 +100,8 @@ class IsValidFilename(Rule):
                 value=value,
                 problem="The name unexpectedly passed during error construction.",
                 context=context,
-                how_to_fix=("Check validation logic state.",),
-                exception=RuntimeError,
+                how_to_fix="Check validation logic state.",
+                exception=(SimplibsPathError, RuntimeError),
             )
 
         # 4. Build the exception with the concrete reason
@@ -110,7 +113,7 @@ class IsValidFilename(Rule):
             problem=f"{name!r} is not a usable file name ({reason}).",
             context=context,
             how_to_fix="Provide a name without separators, forbidden characters or reserved names.",
-            exception=ValueError,
+            exception=(SimplibsPathError, ValueError),
         )
 
 

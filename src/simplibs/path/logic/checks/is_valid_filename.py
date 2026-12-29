@@ -1,9 +1,10 @@
 from simplibs.validate import validate_call
-# Inners
-from ._helpers import find_filename_problem
+# Outers
+from ...commons import find_filename_problem
+from ...exceptions import SimplibsPathError
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def is_valid_filename(
     name: str,
     *,
@@ -16,8 +17,8 @@ def is_valid_filename(
         name: The candidate name — a name only, not a path.
         portable: If True (default), the name must be valid on both Windows
             and POSIX systems. If False, only the current OS's rules apply.
-        _validate_call: Internal bypass switch for `@validate_call` — rules
-            pass `False` because they have already checked the input type.
+        _validate_call: Reserved switch of `@validate_call`. False skips the
+            validation of the arguments; trusted internal callers pass it.
 
     Returns:
         True if the name has no problem (see `find_filename_problem` for the

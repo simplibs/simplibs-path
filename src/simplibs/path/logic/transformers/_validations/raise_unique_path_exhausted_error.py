@@ -1,17 +1,23 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import OperationError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_unique_path_exhausted_error(
     path: Path,
     attempts: int,
 ) -> NoReturn:
-    """Raise OperationError when no free numbered variant of a path was found."""
+    """Raise OperationError when no free numbered variant of a path was found.
+
+    Raises:
+        OperationError: Always.
+    """
 
     # 1. Raise structured OperationError wrapping a FileExistsError
     raise OperationError(
-        error_name="UNIQUE_PATH_EXHAUSTED",
+        error_name="UNIQUE_PATH_EXHAUSTED_ERROR",
         label=f"path '{path}'",
         value=str(path),
         problem=(
@@ -24,7 +30,7 @@ def raise_unique_path_exhausted_error(
             "Use a different base name or target directory.",
             "Raise `max_attempts` if that many variants are really needed.",
         ),
-        exception=FileExistsError,
+        exception=(SimplibsPathError, FileExistsError),
     )
 
 

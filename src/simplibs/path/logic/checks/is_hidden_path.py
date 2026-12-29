@@ -3,10 +3,10 @@ import stat
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
-# Inners
-from ._helpers import to_path
+from ...commons import to_path
+from ...exceptions import SimplibsPathError
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def is_hidden_path(
     path: PathLike,
     *,
@@ -20,8 +20,8 @@ def is_hidden_path(
             directories above it.
         check_attributes: If True, on Windows an existing path that carries
             the "hidden" file attribute also counts. No effect elsewhere.
-        _validate_call: Internal bypass switch for `@validate_call` — rules
-            pass `False` because they have already checked the input type.
+        _validate_call: Reserved switch of `@validate_call`. False skips the
+            validation of the arguments; trusted internal callers pass it.
 
     Returns:
         True if the final name starts with a dot (`.git`, `.env`), or — with

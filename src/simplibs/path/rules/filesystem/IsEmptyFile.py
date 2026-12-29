@@ -2,12 +2,10 @@ from pathlib import Path
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from .._helpers import build_path_rule_exception, check_path
-
-
-def _is_empty_file(path: Path) -> bool:
-    """True for a regular file of size zero."""
-    return path.is_file() and path.stat().st_size == 0
+from ...commons import build_path_rule_exception, check_path
+from ...exceptions import SimplibsPathError
+# Inners
+from ._tools import is_empty_file
 
 
 class IsEmptyFile(Rule):
@@ -28,7 +26,7 @@ class IsEmptyFile(Rule):
     def is_valid(self, value: Any) -> bool:
 
         # 1. Ask the filesystem — a refusal or a non-path is simply a failed check
-        return check_path(value, _is_empty_file)
+        return check_path(value, is_empty_file)
 
     # ----------------------------------------------------------------------
     # Description definition
@@ -57,6 +55,7 @@ class IsEmptyFile(Rule):
             context=context,
             problem=f"Path {value!r} is not an existing, empty file.",
             how_to_fix="Provide a path to an existing file whose size is zero bytes.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

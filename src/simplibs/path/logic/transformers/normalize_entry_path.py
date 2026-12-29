@@ -2,12 +2,13 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...exceptions import SimplibsPathError
 # Inners
-from .normalize_path import normalize_path
 from ._validations import raise_path_has_no_name_error
+from .normalize_path import normalize_path
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def normalize_entry_path(
     path: PathLike,
 ) -> Path:
@@ -32,15 +33,20 @@ def normalize_entry_path(
         AccessError: If the directory part cannot be resolved.
     """
 
-    # 1. Make the path absolute without following a symlink in its final name
-    lexical = normalize_path(path, resolve_symlinks=False)
+    # 1. A bare "~name" is a whole folder, and a null byte is invalid everywhere
+    entry = Path(path)
+    if "\0" in str(entry) or (len(entry.parts) == 1 and entry.name.startswith("~")):
+        entry = normalize_path(entry, resolve_symlinks=False)
 
-    # 2. A nameless path (a root) is not an entry that can be addressed by name
-    if not lexical.name:
-        raise_path_has_no_name_error(lexical)
+    # 2. A path with a name: resolve only the folder, the final name stays as written
+    if entry.name not in ("", ".."):
+        return normalize_path(entry.parent) / entry.name
 
-    # 3. Resolve only the directory part — the final name stays as written
-    return normalize_path(lexical.parent) / lexical.name
+    # 3. ".", ".." and a root have no name of their own — resolve them as a whole
+    resolved = normalize_path(entry)
+    if not resolved.name:
+        raise_path_has_no_name_error(resolved)
+    return resolved
 
 
 _DESIGN_NOTES = """
@@ -55,13 +61,15 @@ Two different questions hide behind "normalize this path":
 Operations on entries (`delete_file`, `move_file`, `make_unique_path`) need the
 second one; reading and writing content needs the first.
 
-## Extracted From `make_unique_path`
-`make_unique_path` already contained exactly this logic inline (a dangling link
-`out.txt -> nowhere` must be judged as the name `out.txt`, not as `.../nowhere`).
-It now calls this function, and `simplibs-file` shares it.
+## One Definition for Every Entry Operation
+A dangling link `out.txt -> nowhere` must be judged as the name `out.txt`, not
+as `.../nowhere`. `make_unique_path` relies on this, and `simplibs-file`
+shares the function.
 
 ## Why Not `normalize_path(resolve_symlinks=False)`
 That is purely lexical: a symlinked *directory* above the entry stays
-unresolved, so two spellings of the same folder compare as different. Resolving
-the directory part (and only that) gives one canonical address per entry.
+unresolved, and `link/../x` collapses to `x` next to the link, while the
+system looks for `x` next to the link's target. An operation on the entry would
+then hit a different file. The folder part is therefore resolved through the
+filesystem, `..` included.
 """

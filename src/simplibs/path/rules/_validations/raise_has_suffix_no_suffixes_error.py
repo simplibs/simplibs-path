@@ -1,9 +1,15 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsPathError
 
 
 def raise_has_suffix_no_suffixes_error() -> NoReturn:
-    """Raise ParamError when HasSuffix is constructed without any suffix."""
+    """Raise ParamError when HasSuffix is constructed without any suffix.
+
+    Raises:
+        ParamError: Always.
+    """
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
@@ -15,10 +21,8 @@ def raise_has_suffix_no_suffixes_error() -> NoReturn:
             "A rule without a suffix to look for could never accept or reject anything.",
         ),
         expected="At least one suffix, e.g. HasSuffix('.py') or HasSuffix('.md', '.rst').",
-        how_to_fix=(
-            "Pass one or more suffixes: HasSuffix('.py').",
-        ),
-        exception=ValueError,
+        how_to_fix="Pass one or more suffixes: HasSuffix('.py').",
+        exception=(SimplibsPathError, ValueError),
     )
 
 

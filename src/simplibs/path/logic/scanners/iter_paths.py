@@ -3,12 +3,13 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike, PathPredicate, RecursionDepth
+from ...exceptions import SimplibsPathError
 # Inners
-from ._helpers import scan_paths
-from .ignore_names import DEFAULT_IGNORE_NAMES
+from ._tools import scan_paths
+from .constants import DEFAULT_IGNORE_NAMES
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def iter_paths(
     root_dir: PathLike,
     *,

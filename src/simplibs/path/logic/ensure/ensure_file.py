@@ -1,19 +1,22 @@
 import os
+import stat
 from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...exceptions import SimplibsPathError
+from .._commons import stat_or_none
 from ..transformers import normalize_path
 # Inners
-from .ensure_dir import ensure_dir
 from ._validations import (
     raise_ensure_file_create_error,
     raise_ensure_file_not_a_file_error,
     raise_ensure_file_not_found_error,
 )
+from .ensure_dir import ensure_dir
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def ensure_file(
     path: PathLike,
     *,
@@ -43,8 +46,12 @@ def ensure_file(
     normalized_path = normalize_path(path)
 
     # 2. Already exists — must be a file, not a directory
-    if normalized_path.exists():
-        if not normalized_path.is_file():
+    try:
+        found = stat_or_none(normalized_path)
+    except OSError as caught_exc:
+        raise_ensure_file_create_error(normalized_path, caught_exc)
+    if found is not None:
+        if not stat.S_ISREG(found.st_mode):
             raise_ensure_file_not_a_file_error(normalized_path)
         return normalized_path
 
@@ -63,7 +70,7 @@ def ensure_file(
     except OSError as caught_exc:
 
         # 6.1 A directory took the name meanwhile (created in the gap since step 2)
-        if os.path.lexists(normalized_path) and not normalized_path.is_file():
+        if os.path.lexists(normalized_path) and not os.path.isfile(normalized_path):
             raise_ensure_file_not_a_file_error(normalized_path)
 
         # 6.2 Permissions, a read-only disk, ...
@@ -82,10 +89,10 @@ file, creating an empty one (and the folders above it) when allowed.
 
 ---
 
-## 1. Moved From `validators/`, Same Two Corrections as `ensure_dir`
-`except OSError` instead of the redundant tuple, and the "a directory took
-the name between the check and `touch`" race is reported as a `StateError`
-(step 6.1).
+## 1. The Same Guarantees as `ensure_dir`
+"Missing" and "refused by the OS" are told apart by `stat_or_none`, and a
+directory that takes the name between the check and `touch` is reported as a
+`StateError` (step 6.1).
 
 ## 2. Existing Content Is Never Touched
 `touch(exist_ok=True)` only runs for a path that did not exist. An existing

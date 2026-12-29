@@ -1,9 +1,9 @@
 from typing import Any
 from simplibs.rules import Rule
 # Outers
+from ...commons import to_path, build_path_rule_exception
+from ...exceptions import SimplibsPathError
 from ...logic.checks import is_within
-from ...logic.checks._helpers import to_path
-from .._helpers import build_path_rule_exception
 from .._validations import raise_rule_param_not_bool_error, raise_rule_param_not_path_error
 
 
@@ -90,6 +90,7 @@ class IsWithin(Rule):
             context=context,
             problem=f"Path {value!r} is not inside {str(self.root)!r}.",
             how_to_fix=f"Provide a path located inside {str(self.root)!r}.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

@@ -45,6 +45,7 @@ accessing the filesystem or expanding the home directory.
 * [`relativize_path`](#relativize_path)
 * [`change_suffix`](#change_suffix)
 * [`make_unique_path`](#make_unique_path)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-logictransformers--path-in-path-out)
 
@@ -84,17 +85,24 @@ normalize_path("data/file.txt", resolve_symlinks=False)
 **Under the hood:**
 
 ```python
-@validate_call
-def normalize_path(path: PathLike, *, resolve_symlinks: bool = True) -> Path:
-    # A null byte is invalid in every path — same error in both modes
+@validate_call(exception=SimplibsPathError)
+def normalize_path(
+    path: PathLike,
+    *,
+    resolve_symlinks: bool = True,
+) -> Path:
+
     if "\0" in str(path):
         raise_normalize_path_error(path, ValueError("embedded null byte"))
 
     try:
         expanded = Path(path).expanduser()
+
         if resolve_symlinks:
-            return expanded.resolve()
-        return Path(os.path.abspath(expanded))          # lexical, symlinks untouched
+            return resolve_path(expanded)
+
+        return Path(os.path.abspath(expanded))
+
     except (OSError, RuntimeError, ValueError) as caught_exc:
         raise_normalize_path_error(path, caught_exc)
 ```
@@ -144,24 +152,33 @@ normalize_entry_path("data/link.txt")
 
 # A filesystem root has no entry name:
 normalize_entry_path("/")
-# -> raises ParamError
+# -> raises ParamError: outside the root
 ```
 
 **Under the hood:**
 
 ```python
-lexical = normalize_path(path, resolve_symlinks=False)
+@validate_call(exception=SimplibsPathError)
+def normalize_entry_path(
+    path: PathLike,
+) -> Path:
 
-if not lexical.name:
-    raise_path_has_no_name_error(lexical)
+    entry = Path(path)
+    if "\0" in str(entry) or (len(entry.parts) == 1 and entry.name.startswith("~")):
+        entry = normalize_path(entry, resolve_symlinks=False)
 
-return normalize_path(lexical.parent) / lexical.name
+    if entry.name not in ("", ".."):
+        return normalize_path(entry.parent) / entry.name
+
+    resolved = normalize_path(entry)
+    if not resolved.name:
+        raise_path_has_no_name_error(resolved)
+    return resolved
 ```
 
-The first normalization makes the path absolute without following a symlink in 
-its final name. The function then resolves only the parent directory and joins 
-it with the preserved final name. This also canonicalizes paths that reach 
-the same directory through different symlinked directory paths.
+Only the folder is resolved, through the filesystem, so `link/../x` means what it means
+to the operating system: `x` next to the link's target. This also canonicalizes paths that
+reach the same directory through different symlinked directory paths.
 
 Use `normalize_path` when you need the resolved location of the content. 
 Use `normalize_entry_path` when you need the canonical directory entry 
@@ -210,21 +227,28 @@ rebase_path("src/pkg/a.py", source_root="src", target_root="out", new_suffix=".m
 **Under the hood:**
 
 ```python
-normalized_path   = normalize_path(path)
-normalized_source = normalize_path(source_root)
-normalized_target = normalize_path(target_root)
+@validate_call(exception=SimplibsPathError)
+def rebase_path(
+    path: PathLike,
+    *,
+    source_root: PathLike,
+    target_root: PathLike,
+    new_suffix: str | None = None,
+) -> Path:
 
-try:
-    relative = normalized_path.relative_to(normalized_source)
-except ValueError:
-    raise_path_not_within_root_error(normalized_path, normalized_source)
+    relative = relativize_path(path, root=source_root)
 
-rebased = normalized_target / relative
-return change_suffix(rebased, new_suffix) if new_suffix is not None else rebased
+    normalized_target = normalize_path(target_root)
+
+    rebased = normalized_target / relative
+
+    if new_suffix is not None:
+        return change_suffix(rebased, new_suffix)
+    return rebased
 ```
 
-All three paths are normalized the same way first — otherwise `./src` and `/abs/src`, or a
-symlinked and a resolved root, would wrongly fail to match.
+Where the path lies inside the source root is decided by
+[`relativize_path`](#relativize_path): a symlink found in the tree keeps its own name.
 
 [▲ Back to top](#-table-of-contents)
 
@@ -259,18 +283,34 @@ relativize_path("/home/me/project", root="/home/me/project")
 # -> PosixPath('.')
 ```
 
+**Symlinks:** folders are resolved, but the final name of `path` is kept as written — a
+link found inside `root` stays that link, wherever it points. This is not a containment
+check; use [`is_within`](README_PATH_CHECKS.md#is_within) for that.
+
 **Under the hood:**
 
 ```python
-normalized_path = normalize_path(path)
-normalized_root = normalize_path(root)
-try:
-    return normalized_path.relative_to(normalized_root)
-except ValueError:
+@validate_call(exception=SimplibsPathError)
+def relativize_path(
+    path: PathLike,
+    *,
+    root: PathLike,
+) -> Path:
+
+    normalized_root = normalize_path(root)
+    if Path(path).name in ("", ".."):
+        normalized_path = normalize_path(path)
+    else:
+        normalized_path = normalize_entry_path(path)
+
+    if normalized_path.is_relative_to(normalized_root):
+        return normalized_path.relative_to(normalized_root)
+
+    if normalize_path(path) == normalized_root:
+        return Path(".")
+
     raise_path_not_within_root_error(normalized_path, normalized_root)
 ```
-
-Comparison is by whole path *parts*: `/data/src2` is not inside `/data/src`.
 
 [▲ Back to top](#-table-of-contents)
 
@@ -305,14 +345,18 @@ disk and does not expand `~` — combine with
 change_suffix("dir/report.txt", ".md")    # -> dir/report.md
 change_suffix("dir/report", ".md")        # -> dir/report.md     (added)
 change_suffix("dir/report.txt", "")       # -> dir/report        (removed)
-change_suffix("a.txt", "md")              # -> raises ParamError (missing dot)
+change_suffix("a.txt", "md")              # -> raises ParamError: missing dot
 ```
 
 **Under the hood:**
 
 ```python
-@validate_call
-def change_suffix(path: PathLike, new_suffix: str) -> Path:
+@validate_call(exception=SimplibsPathError)
+def change_suffix(
+    path: PathLike,
+    new_suffix: str,
+) -> Path:
+
     if not is_valid_suffix(new_suffix):
         raise_invalid_suffix_error(new_suffix)
 
@@ -353,7 +397,8 @@ Nothing is created.
 
 * `ParamError`: `path` has no final name (a filesystem root).
 * `OperationError`: Every variant up to `max_attempts` is taken.
-* `AccessError`: The path cannot be normalized.
+* `AccessError`: The path cannot be normalized, or the system refuses to say whether a name is free
+  (a name that is too long, for example).
 
 **Example usage:**
 
@@ -367,20 +412,30 @@ make_unique_path(".env")                  # -> .env (1)                (a dotfil
 **Under the hood:**
 
 ```python
-# Normalize the wanted path as a directory entry:
-# resolve the directory, preserve the final name.
-normalized = normalize_entry_path(path)
+@validate_call(exception=SimplibsPathError)
+def make_unique_path(
+    path: PathLike,
+    *,
+    max_attempts: int_positive = 1000,
+) -> Path:
 
-if not os.path.lexists(normalized):
-    return normalized
+    normalized = normalize_entry_path(path)
 
-stem, suffix = split_name(normalized)  # ".tar.gz"-aware
-for number in range(1, max_attempts + 1):
-    candidate = normalized.with_name(f"{stem} ({number}){suffix}")
-    if not os.path.lexists(candidate):
-        return candidate
+    stem, suffix = split_name(normalized)
+    candidate = normalized
+    try:
+        for number in range(1, max_attempts + 1):
+            if not is_name_taken(candidate):
+                return candidate
+            candidate = normalized.with_name(f"{stem} ({number}){suffix}")
 
-raise_unique_path_exhausted_error(normalized, max_attempts)
+        if not is_name_taken(candidate):
+            return candidate
+
+    except OSError as caught_exc:
+        raise_unique_path_inaccessible_error(candidate, caught_exc)
+
+    raise_unique_path_exhausted_error(normalized, max_attempts)
 ```
 
 `normalize_entry_path` centralizes the distinction between the directory and the final name. 
@@ -390,6 +445,23 @@ preserves compound suffixes such as `.tar.gz`.
 > **Not a reservation.** The name is free *when the function returns*. To claim it for
 > certain, open the result with mode `"x"` (exclusive creation); this function only
 > chooses a good candidate.
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `PATH_NORMALIZATION_FAILED_ERROR` | `AccessError` | the caught error | `normalize_path` and everything that normalizes | the path cannot be resolved |
+| `PATH_NOT_WITHIN_ROOT_ERROR` | `ParamError` | `ValueError` | `relativize_path`, `rebase_path` | the path lies outside the root |
+| `INVALID_PATH_SUFFIX_ERROR` | `ParamError` | `ValueError` | `change_suffix`, `rebase_path` | the new suffix is malformed |
+| `PATH_HAS_NO_NAME_ERROR` | `ParamError` | `ValueError` | `change_suffix`, `normalize_entry_path`, `make_unique_path` | there is no final name to work with |
+| `UNIQUE_PATH_EXHAUSTED_ERROR` | `OperationError` | `FileExistsError` | `make_unique_path` | every numbered variant is taken |
+| `UNIQUE_PATH_INACCESSIBLE_ERROR` | `AccessError` | the caught error | `make_unique_path` | the system refuses to say whether a name is free |
+
+Every card also carries `SimplibsPathError`. A wrong argument type or a blank path is a `ValidationError` from `validate_call`, without that marker.
 
 [▲ Back to top](#-table-of-contents)
 

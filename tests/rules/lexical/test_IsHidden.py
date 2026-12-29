@@ -1,14 +1,15 @@
+from typing import Any
 import os
 from pathlib import Path
 import pytest
 from simplibs.exception import ParamError, ValidationError
 from simplibs.exception.testing import assert_exception_function, Kwargs
 from simplibs.rules.testing import assert_rule_contract
+from simplibs.path import SimplibsPathError
 from simplibs.path.rules import IsHidden
 
 
-def test_is_hidden_contract(subtests) -> None:
-    """Verify the complete contract of the IsHidden rule."""
+def test_is_hidden_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=IsHidden(),
@@ -36,14 +37,14 @@ def test_is_hidden_stores_its_option() -> None:
     assert IsHidden(check_attributes=True).check_attributes is True
 
 
-def test_is_hidden_check_attributes_has_no_effect_on_ordinary_files(tmp_path) -> None:
+def test_is_hidden_check_attributes_has_no_effect_on_ordinary_files(tmp_path: Path) -> None:
     target = tmp_path / "plain.txt"
     target.write_text("x")
     assert IsHidden(check_attributes=True).is_valid(target) is False
 
 
 @pytest.mark.skipif(os.name != "nt", reason="The hidden attribute exists on Windows only")
-def test_is_hidden_detects_the_windows_attribute(tmp_path) -> None:
+def test_is_hidden_detects_the_windows_attribute(tmp_path: Path) -> None:
     import ctypes
     target = tmp_path / "visible_name.txt"
     target.write_text("x")
@@ -52,7 +53,7 @@ def test_is_hidden_detects_the_windows_attribute(tmp_path) -> None:
     assert IsHidden(check_attributes=True).is_valid(target) is True
 
 
-def test_is_hidden_card(subtests) -> None:
+def test_is_hidden_card(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=IsHidden().validate,
@@ -65,12 +66,12 @@ def test_is_hidden_card(subtests) -> None:
         expected="a hidden path (its name starts with a dot)",
         problem="Path 'file.txt' is not hidden.",
         how_to_fix="Provide a path whose final name starts with a dot, such as '.git'.",
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
         verbose=False,
     )
 
 
-def test_is_hidden_composes_as_a_filter(tmp_path) -> None:
+def test_is_hidden_composes_as_a_filter(tmp_path: Path) -> None:
     from simplibs.path.logic.scanners import collect_paths
     (tmp_path / "keep.txt").write_text("x")
     (tmp_path / ".secret").write_text("x")

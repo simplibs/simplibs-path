@@ -1,9 +1,9 @@
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from ...logic.checks._helpers import to_path
+from ...commons import to_path, build_path_rule_exception
+from ...exceptions import SimplibsPathError
 from ...logic.checks import is_hidden_path
-from .._helpers import build_path_rule_exception
 from .._validations import raise_rule_param_not_bool_error
 
 
@@ -72,6 +72,7 @@ class IsHidden(Rule):
             context=context,
             problem=f"Path {value!r} is not hidden.",
             how_to_fix="Provide a path whose final name starts with a dot, such as '.git'.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

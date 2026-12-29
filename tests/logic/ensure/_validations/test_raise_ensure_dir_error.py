@@ -1,34 +1,40 @@
 from pathlib import Path
+from typing import Any
+
 import pytest
-from simplibs.exception.testing import assert_exception_function
 from simplibs.exception import AccessError
+from simplibs.exception.testing import assert_exception_function
+
+from simplibs.path import SimplibsPathError
 from simplibs.path.logic.ensure._validations import raise_ensure_dir_error
 
 
-@pytest.mark.parametrize("path", [Path("restricted/dir"), Path("system/path")])
-def test_raise_ensure_dir_error_contract(subtests, path) -> None:
-    """Verify raise_ensure_dir_error produces a well-formed AccessError card."""
+CAUSE = PermissionError("refused")
 
-    caught_exc = ValueError("Permission denied")
 
-    def raising_wrapper(target_path):
-        raise_ensure_dir_error(target_path, caught_exc)
-
-    assert_exception_function(
+@pytest.mark.parametrize("path", [Path("restricted/dir"), Path("dir")])
+def test_raise_ensure_dir_error_contract(subtests: Any, path: Path) -> None:
+    exc = assert_exception_function(
         subtests,
-        raising_wrapper,
-        invalid_params=(path,),
+        raise_ensure_dir_error,
+        invalid_params=(path, CAUSE),
         exception_type=AccessError,
-        error_name="DIRECTORY_CREATION_FAILED",
+        error_name="DIRECTORY_CREATION_FAILED_ERROR",
         label=f"directory '{path}'",
-        expected="A writable parent filesystem location where directory can be created.",
         value=str(path),
         problem=(
             f"Failed to guarantee directory at '{path}'.",
+            f"OS reported: {CAUSE}",
         ),
+        expected="A writable parent filesystem location where directory can be created.",
         how_to_fix=(
             f"Check write permissions for parent directory '{path.parent}'.",
             "Verify that the storage device is mounted and has sufficient free space.",
         ),
+        exception=(SimplibsPathError, CAUSE),
         verbose=False,
     )
+
+    assert isinstance(exc, SimplibsPathError)
+    assert isinstance(exc, type(CAUSE))
+    assert exc.__cause__ is CAUSE

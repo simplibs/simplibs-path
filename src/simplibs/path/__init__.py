@@ -33,6 +33,7 @@ from .logic.transformers import (
     rebase_path,
     relativize_path,
 )
+from .exceptions import SimplibsPathError
 from .annotations import (
     PathLike,
     PathPredicate,
@@ -75,6 +76,9 @@ __all__ = [
     "PathLike",
     "PathPredicate",
     "RecursionDepth",
+
+    # exceptions — the origin marker of this library
+    "SimplibsPathError",
 ]
 
 
@@ -87,8 +91,8 @@ ensure and scan — as plain functions, as `Rule`s, and as pipeline `Action`s.
 
 ## What the Root Exports
 Everything from the four logic sub-packages of `logic/`
-(`transformers`, `checks`, `ensure`, `scanners`) and the three public
-types of `annotations/`:
+(`transformers`, `checks`, `ensure`, `scanners`) the three public
+types of `annotations/` and `SimplibsPathError`:
 
     from simplibs.path import collect_files, normalize_path, PathLike
 
@@ -99,7 +103,7 @@ types of `annotations/`:
       from simplibs.path.rules import HasSuffix, IsFile
       from simplibs.path.actions import CollectFiles
 
-  Twenty-nine class names would drown the thirty-odd functions, and a
+  Their thirty-odd class names would drown the functions, and a
   `Rule` and an `Action` are different kinds of thing that should stay
   visibly different at the import line.
 * **`ScanEntry`** — the walker's internal result type; it never appears in
@@ -111,6 +115,18 @@ the caller's own signatures (`def load(path: PathLike) -> ...`), always used
 together with the functions. They are few, tiny and unambiguous — unlike
 the rules and actions — so the root is the natural place for them. They stay
 importable from `simplibs.path.annotations` as well.
+
+## Internal Components Registry
+
+| Component | Type | Description |
+| :--- | :--- | :--- |
+| `logic` | Folder | The functions. |
+| `rules` | Sub-package | `Rule` classes. |
+| `actions` | Sub-package | `Action` wrappers. |
+| `annotations` | Sub-package | Types for signatures. |
+| `exceptions` | Sub-package | `SimplibsPathError`. |
+| `commons` | Folder | Bricks shared by the top folders. |
+| `shared_api` | Sub-package | Building blocks shared with other libraries and rule authors. |
 
 ## `__all__`
 Defined here and in the domain folders (`rules`, `actions`) only; the

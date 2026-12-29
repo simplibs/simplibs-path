@@ -19,4 +19,6 @@ writes itself), which is why they live apart from the pure `transformers/`.
 | `ensure_dir`        | Function | Guarantees a directory exists, creating it and its parents.              |
 | `ensure_file`       | Function | Guarantees a file exists, optionally creating it and its parent directory. |
 | `ensure_parent_dir` | Function | Guarantees the directory a path lives in exists; returns the path itself. |
+| `_tools` | Folder | Steps of the functions here. |
+| `_validations` | Folder | The error cards of `ensure`. |
 """

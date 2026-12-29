@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.exception import ParamError, ValidationError
@@ -5,11 +6,12 @@ from simplibs.exception.testing import assert_exception_function, Kwargs
 from simplibs.rules import Rule
 from simplibs.rules.predicates.strings import Contains
 from simplibs.rules.testing import assert_rule_contract
+from simplibs.rules import SimplibsRulesError
+from simplibs.path import SimplibsPathError
 from simplibs.path.rules import NameIs
 
 
-def test_name_is_contract(subtests) -> None:
-    """Verify the complete contract of the NameIs rule."""
+def test_name_is_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=NameIs(Contains("test_")),
@@ -62,25 +64,27 @@ def test_name_is_exposes_the_wrapped_rule() -> None:
     assert NameIs(inner).rule is inner
 
 
-def test_name_is_card_is_the_wrapped_rules_own_for_the_name(subtests) -> None:
+def test_name_is_card_is_the_wrapped_rules_own_for_the_name(subtests: Any) -> None:
     rule = NameIs(Contains("test_"))
     assert_exception_function(
         subtests,
         func=rule.validate,
         invalid_params=("src/app.py", Kwargs(value_name="source", context="step")),
         exception_type=ValidationError,
-        error_name="CONTAINS_ERROR",
+        error_name="RULES_CONTAINS_ERROR",
         label="source.name",
         context="step",
         value="app.py",
         expected="string containing 'test_'",
         problem="Value 'app.py' does not contain 'test_'.",
-        exception=ValueError,
+        # The card belongs to simplibs-rules, so it carries that library's mark
+        exception=(SimplibsRulesError, ValueError),
+        how_to_fix="Provide a string containing 'test_'.",
         verbose=False,
     )
 
 
-def test_name_is_card_without_a_value_name_uses_the_part_name(subtests) -> None:
+def test_name_is_card_without_a_value_name_uses_the_part_name(subtests: Any) -> None:
     rule = NameIs(Contains("test_"))
     assert_exception_function(
         subtests,
@@ -89,11 +93,16 @@ def test_name_is_card_without_a_value_name_uses_the_part_name(subtests) -> None:
         exception_type=ValidationError,
         label="name",
         value="app.py",
+        error_name="RULES_CONTAINS_ERROR",
+        expected="string containing 'test_'",
+        problem="Value 'app.py' does not contain 'test_'.",
+        how_to_fix="Provide a string containing 'test_'.",
+        exception=(SimplibsRulesError, ValueError),
         verbose=False,
     )
 
 
-def test_name_is_card_for_a_non_path(subtests) -> None:
+def test_name_is_card_for_a_non_path(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=NameIs(Contains("x")).validate,
@@ -104,7 +113,8 @@ def test_name_is_card_for_a_non_path(subtests) -> None:
         value=5,
         problem="Value 5 of type 'int' is not a string or Path.",
         how_to_fix="Provide a path as a str or a Path object.",
-        exception=TypeError,
+        exception=(SimplibsPathError, TypeError),
+        expected="a path whose name: string containing 'x'",
         verbose=False,
     )
 
@@ -113,9 +123,10 @@ def test_name_is_unreachable_fallback_when_the_name_actually_passes() -> None:
     exc = NameIs(Contains("a")).build_exception("a.txt", value_name="source")
     assert isinstance(exc, ValidationError)
     assert exc.error_name == "NAME_IS_UNREACHABLE_ERROR"
-    assert exc.exception is RuntimeError
+    assert exc.exception == (SimplibsPathError, RuntimeError)
 
 
 def test_name_is_rejects_a_non_callable_operand() -> None:
-    with pytest.raises(ParamError):
+    with pytest.raises(ParamError) as caught:
         NameIs("Contains")
+    assert caught.value.error_name == "RULE_PARAM_NOT_CALLABLE_ERROR"

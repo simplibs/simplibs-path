@@ -1,12 +1,13 @@
+from typing import Any
 from pathlib import Path
 from simplibs.exception import ValidationError
 from simplibs.exception.testing import assert_exception_function, Kwargs
 from simplibs.rules.testing import assert_rule_contract
+from simplibs.path import SimplibsPathError
 from simplibs.path.rules import IsRelativePath
 
 
-def test_is_relative_path_contract(subtests, tmp_path) -> None:
-    """Verify the complete contract of the IsRelativePath rule."""
+def test_is_relative_path_contract(subtests: Any, tmp_path: Path) -> None:
     assert_rule_contract(
         subtests,
         rule=IsRelativePath(),
@@ -19,13 +20,12 @@ def test_is_relative_path_contract(subtests, tmp_path) -> None:
 
 
 def test_is_relative_path_is_not_simply_the_negation_of_absolute() -> None:
-    """A non-path is neither absolute nor relative."""
     from simplibs.path.rules import IsAbsolutePath
     assert IsAbsolutePath().is_valid(None) is False
     assert IsRelativePath().is_valid(None) is False
 
 
-def test_is_relative_path_card(subtests, tmp_path) -> None:
+def test_is_relative_path_card(subtests: Any, tmp_path: Path) -> None:
     assert_exception_function(
         subtests,
         func=IsRelativePath().validate,
@@ -37,6 +37,6 @@ def test_is_relative_path_card(subtests, tmp_path) -> None:
         expected="a relative path",
         problem=f"Path {tmp_path!r} is absolute.",
         how_to_fix="Provide a relative path, or make it relative with relativize_path().",
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
         verbose=False,
     )

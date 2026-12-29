@@ -2,7 +2,8 @@ from pathlib import Path
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from .._helpers import build_path_rule_exception, check_path
+from ...commons import build_path_rule_exception, check_path
+from ...exceptions import SimplibsPathError
 
 
 class IsAbsolutePath(Rule):
@@ -52,6 +53,7 @@ class IsAbsolutePath(Rule):
             context=context,
             problem=f"Path {value!r} is not absolute.",
             how_to_fix="Provide an absolute path, or make it absolute with normalize_path().",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

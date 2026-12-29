@@ -15,7 +15,8 @@ _DESIGN_NOTES = """
 
 ## Purpose
 Rules that judge a path by its *text* — no disk access (apart from the
-optional symlink resolution of `IsWithin`). They are cheap enough to run per
+optional symlink resolution of `IsWithin`
+and the optional attribute check of `IsHidden`). They are cheap enough to run per
 entry in a filter over a whole tree.
 
 ## Internal Components Registry

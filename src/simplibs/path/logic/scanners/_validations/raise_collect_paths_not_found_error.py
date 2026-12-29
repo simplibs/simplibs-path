@@ -1,14 +1,20 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import NotFoundError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_collect_paths_not_found_error(path: Path) -> NoReturn:
-    """Raise NotFoundError when a scan targets a non-existent root directory."""
+    """Raise NotFoundError when a scan targets a non-existent root directory.
+
+    Raises:
+        NotFoundError: Always.
+    """
 
     # 1. Raise structured NotFoundError wrapping a FileNotFoundError exception
     raise NotFoundError(
-        error_name="COLLECT_PATHS_ROOT_NOT_FOUND",
+        error_name="COLLECT_PATHS_ROOT_NOT_FOUND_ERROR",
         label=f"root directory '{path}'",
         value=str(path),
         problem=(
@@ -20,7 +26,7 @@ def raise_collect_paths_not_found_error(path: Path) -> NoReturn:
             f"Verify that the path '{path}' exists before collecting paths from it.",
             "Ensure parent directories are correctly spelled and accessible.",
         ),
-        exception=FileNotFoundError,
+        exception=(SimplibsPathError, FileNotFoundError),
     )
 
 
@@ -31,8 +37,6 @@ _DESIGN_NOTES = """
 Shared by every scanner that walks a tree (`collect_paths`, `collect_files`,
 `collect_dirs`, `iter_paths`).
 
-## Renamed From `raise_ensure_collect_paths_not_found_error`
-Nothing is ensured here — the `ensure` prefix was a leftover. The how-to-fix
-text no longer names `collect_paths` specifically, since four functions
-share this card.
+## One Card for Four Scanners
+The how-to-fix text names no function, since all four share this card.
 """

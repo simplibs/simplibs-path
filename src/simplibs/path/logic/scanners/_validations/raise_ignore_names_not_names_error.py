@@ -1,13 +1,19 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_ignore_names_not_names_error(value: str) -> NoReturn:
-    """Raise ParamError when `ignore_names` is a single string instead of a collection."""
+    """Raise ParamError when `ignore_names` is a single string instead of a collection.
+
+    Raises:
+        ParamError: Always.
+    """
 
     # 1. Raise structured ParamError wrapping a TypeError
     raise ParamError(
-        error_name="IGNORE_NAMES_NOT_A_COLLECTION",
+        error_name="IGNORE_NAMES_NOT_A_COLLECTION_ERROR",
         label="ignore_names",
         value=value,
         problem=(
@@ -19,7 +25,7 @@ def raise_ignore_names_not_names_error(value: str) -> NoReturn:
             f"Wrap the name in a collection: ignore_names=({value!r},).",
             "Extend the defaults with a union: DEFAULT_IGNORE_NAMES | {'my_dir'}.",
         ),
-        exception=TypeError,
+        exception=(SimplibsPathError, TypeError),
     )
 
 

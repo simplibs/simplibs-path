@@ -20,20 +20,13 @@ The annotation of `include_filter`, `exclude_filter` and `filter_paths`'s
 
 ---
 
-## 1. Why the Former `HasIsValid` Protocol Is Gone
-
-An earlier version also accepted any object with an `is_valid` method via a
-structural `Protocol`. But every `Rule` is already callable, and
-`build_typing_rule` turns `Callable[[...], R]` into a plain `IsCallable()`
-check (argument and return types are never inspected). The protocol added a
-second code path (`getattr(rule, "is_valid", rule)`) for objects that are
-not callable but carry `is_valid` — a shape nobody produces. Removing it
-leaves one rule: "it is callable".
+## 1. "Callable" Is the Whole Contract
+Every `Rule` is callable, so no protocol of its own is needed, and
+`@validate_call` checks `Callable[...]` as "is callable" (argument and return
+types are never inspected).
 
 ## 2. Resolved Once, Outside the Loop
-
-Consumers (`collect_paths`, `filter_paths`) resolve the predicate a single
-time via `as_path_predicate` (see `scanners/_helpers/`), which unwraps a
-`Rule` to its bound `is_valid` — skipping the one extra Python call of
-`Rule.__call__` per entry.
+Consumers (the scanners, `filter_paths`) resolve the predicate a single time
+via `as_path_predicate`, which unwraps a `Rule` to its bound `is_valid` and
+skips the extra Python call of `Rule.__call__` per entry.
 """

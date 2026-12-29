@@ -2,11 +2,13 @@ import os
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...commons import to_path
+from ...exceptions import SimplibsPathError
 # Inners
-from ._helpers import can_create_inside, to_path
+from ._tools import can_create_inside
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def is_path_writable(
     path: PathLike,
     *,
@@ -17,8 +19,8 @@ def is_path_writable(
     Args:
         path: The path to check — an existing file, an existing directory,
             or a file that does not exist yet.
-        _validate_call: Internal bypass switch for `@validate_call` — rules
-            pass `False` because they have already checked the input type.
+        _validate_call: Reserved switch of `@validate_call`. False skips the
+            validation of the arguments; trusted internal callers pass it.
 
     Returns:
         True if an existing file can be opened for appending, if a file can
@@ -66,13 +68,11 @@ let me?".
 
 ---
 
-## 1. Fixes Two Problems of the Old Version
-The former version opened *any* path in append mode. For a path that did not
-exist that **created an empty file** — a "check" with a lasting side effect,
-contradicting its own docstring. It also reported `False` for every
-directory. Now a missing file is judged by probing its parent directory
-(`can_create_inside`, which leaves no trace), and a directory is writable
-when files can be created inside it.
+## 1. No Side Effects
+Opening a missing path in append mode would **create an empty file**, so a
+missing file is judged by probing its parent directory (`can_create_inside`,
+which leaves no trace), and a directory is writable when files can be created
+inside it.
 
 ## 2. Existing Files: Append Mode
 `open("ab")` fails on a read-only file, locked file or denied ACL, yet

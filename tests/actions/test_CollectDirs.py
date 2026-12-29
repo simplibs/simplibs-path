@@ -1,3 +1,4 @@
+from typing import Any
 import inspect
 from pathlib import Path
 import pytest
@@ -7,8 +8,7 @@ from simplibs.path.annotations import PathLike
 from simplibs.path.actions import CollectDirs
 
 
-def test_collect_dirs_contract(subtests, tmp_path) -> None:
-    """Verify the execution and construction contract of the CollectDirs action."""
+def test_collect_dirs_contract(subtests: Any, tmp_path: Path) -> None:
     (tmp_path / "a.py").write_text("x")
     (tmp_path / "sub").mkdir()
     (tmp_path / "sub" / "deep").mkdir()
@@ -35,6 +35,6 @@ def test_collect_dirs_cannot_be_told_to_collect_files() -> None:
         CollectDirs(collect_files=True)
 
 
-def test_collect_dirs_excludes_the_root_itself(tmp_path) -> None:
+def test_collect_dirs_excludes_the_root_itself(tmp_path: Path) -> None:
     (tmp_path / "sub").mkdir()
     assert tmp_path.resolve() not in CollectDirs()(tmp_path)

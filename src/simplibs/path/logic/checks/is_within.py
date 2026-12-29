@@ -3,10 +3,11 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
-# Inners
-from ._helpers import to_path
+from ...commons import to_path
+from ...exceptions import SimplibsPathError
+from .._commons import resolve_path
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def is_within(
     path: PathLike,
     root: PathLike,
@@ -24,8 +25,8 @@ def is_within(
             before comparing, so a link pointing out of `root` does not
             count as inside. If False, the comparison is purely lexical.
         allow_equal: Whether a path equal to `root` itself counts as inside.
-        _validate_call: Internal bypass switch for `@validate_call` — rules
-            pass `False` because they have already checked the input type.
+        _validate_call: Reserved switch of `@validate_call`. False skips the
+            validation of the arguments; trusted internal callers pass it.
 
     Returns:
         True if `path` is inside `root` (or equal to it, when allowed).
@@ -43,8 +44,8 @@ def is_within(
 
         # 2.1 Follow symlinks and collapse ".." through the real filesystem
         if resolve_symlinks:
-            candidate = candidate.resolve()
-            base = base.resolve()
+            candidate = resolve_path(candidate)
+            base = resolve_path(base)
 
         # 2.2 Purely lexical — absolute and collapsed, symlinks untouched
         else:

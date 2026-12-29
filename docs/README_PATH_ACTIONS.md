@@ -101,6 +101,7 @@ pipeline can be awaited the same way.
 * [`CollectFiles`](#collectfiles)
 * [`CollectDirs`](#collectdirs)
 * [`FilterPaths`](#filterpaths)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../README.md#-actions--pipeline-steps)
 
@@ -424,15 +425,24 @@ a list that satisfy a `Rule` or callable.
 
 * `rule` (*PathPredicate*, **required**): A `Rule` or `(Path) -> bool` callable.
 
-**Main input:** a collection of paths (list, tuple, set — not a generator).
+**Main input:** any iterable of paths, a generator included.
 **Returns:** `list[Path]`, in the original order.
 
 **Example usage:**
 
 ```python
 CollectFiles() >> FilterPaths(rule=HasSuffix(".py") & ~IsHidden())
+paths = collect_files("src")
 FilterPaths(rule=lambda p: p.stat().st_size < 1_000_000)(paths)
 ```
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+It raises no cards of its own: whatever the wrapped function raises surfaces unchanged.
 
 [▲ Back to top](#-table-of-contents)
 

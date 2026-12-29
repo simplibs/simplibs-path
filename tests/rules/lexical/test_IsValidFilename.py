@@ -1,13 +1,14 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.exception import ValidationError
 from simplibs.exception.testing import assert_exception_function, Kwargs
 from simplibs.rules.testing import assert_rule_contract
+from simplibs.path import SimplibsPathError
 from simplibs.path.rules import IsValidFilename
 
 
-def test_is_valid_filename_contract(subtests) -> None:
-    """Verify the complete contract of the IsValidFilename rule."""
+def test_is_valid_filename_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=IsValidFilename(),
@@ -46,7 +47,7 @@ def test_is_valid_filename_non_portable_still_rejects_universal_problems() -> No
     assert rule.is_valid("report.txt") is True
 
 
-def test_is_valid_filename_card_names_the_concrete_reason(subtests) -> None:
+def test_is_valid_filename_card_names_the_concrete_reason(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=IsValidFilename().validate,
@@ -59,12 +60,12 @@ def test_is_valid_filename_card_names_the_concrete_reason(subtests) -> None:
         expected="a portable file name",
         problem="'what?.txt' is not a usable file name (contains the character '?', which Windows forbids in names).",
         how_to_fix="Provide a name without separators, forbidden characters or reserved names.",
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
         verbose=False,
     )
 
 
-def test_is_valid_filename_card_for_a_path_reports_its_final_name(subtests) -> None:
+def test_is_valid_filename_card_for_a_path_reports_its_final_name(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=IsValidFilename().validate,
@@ -72,12 +73,15 @@ def test_is_valid_filename_card_for_a_path_reports_its_final_name(subtests) -> N
         exception_type=ValidationError,
         error_name="IS_VALID_FILENAME_ERROR",
         problem="'con.txt' is not a usable file name ('CON' is a reserved Windows device name).",
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
+        expected="a portable file name",
+        how_to_fix="Provide a name without separators, forbidden characters or reserved names.",
+        value=Path("dir/con.txt"),
         verbose=False,
     )
 
 
-def test_is_valid_filename_card_for_a_non_path(subtests) -> None:
+def test_is_valid_filename_card_for_a_non_path(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=IsValidFilename().validate,
@@ -87,7 +91,9 @@ def test_is_valid_filename_card_for_a_non_path(subtests) -> None:
         label="title",
         value=5,
         problem="Value 5 of type 'int' is not a string or Path.",
-        exception=TypeError,
+        exception=(SimplibsPathError, TypeError),
+        expected="a portable file name",
+        how_to_fix="Provide a path as a str or a Path object.",
         verbose=False,
     )
 
@@ -96,4 +102,4 @@ def test_is_valid_filename_unreachable_fallback_for_a_fine_name() -> None:
     exc = IsValidFilename().build_exception("report.txt", value_name="title")
     assert isinstance(exc, ValidationError)
     assert exc.error_name == "IS_VALID_FILENAME_UNREACHABLE_ERROR"
-    assert exc.exception is RuntimeError
+    assert exc.exception == (SimplibsPathError, RuntimeError)

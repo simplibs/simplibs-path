@@ -1,11 +1,13 @@
+from typing import Any
+from pathlib import Path
 from simplibs.exception import ValidationError
 from simplibs.exception.testing import assert_exception_function, Kwargs
 from simplibs.rules.testing import assert_rule_contract
+from simplibs.path import SimplibsPathError
 from simplibs.path.rules import IsFile
 
 
-def test_is_file_contract(subtests, tmp_path) -> None:
-    """Verify the complete contract of the IsFile rule."""
+def test_is_file_contract(subtests: Any, tmp_path: Path) -> None:
     file = tmp_path / "a.txt"
     file.write_text("x")
     missing = tmp_path / "missing"
@@ -20,7 +22,7 @@ def test_is_file_contract(subtests, tmp_path) -> None:
     )
 
 
-def test_is_file_card_for_a_usable_path_that_fails(subtests, tmp_path) -> None:
+def test_is_file_card_for_a_usable_path_that_fails(subtests: Any, tmp_path: Path) -> None:
     file = tmp_path / "a.txt"
     file.write_text("x")
     missing = tmp_path / "missing"
@@ -37,12 +39,12 @@ def test_is_file_card_for_a_usable_path_that_fails(subtests, tmp_path) -> None:
         expected="an existing file",
         problem=f"Path {bad!r} is not an existing file.",
         how_to_fix="Provide a path to an existing regular file.",
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
         verbose=False,
     )
 
 
-def test_is_file_card_for_a_non_path(subtests) -> None:
+def test_is_file_card_for_a_non_path(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=IsFile().validate,
@@ -54,12 +56,12 @@ def test_is_file_card_for_a_non_path(subtests) -> None:
         expected="an existing file",
         problem="Value 5 of type 'int' is not a string or Path.",
         how_to_fix="Provide a path as a str or a Path object.",
-        exception=TypeError,
+        exception=(SimplibsPathError, TypeError),
         verbose=False,
     )
 
 
-def test_is_file_card_for_a_blank_string(subtests) -> None:
+def test_is_file_card_for_a_blank_string(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=IsFile().validate,
@@ -69,6 +71,7 @@ def test_is_file_card_for_a_blank_string(subtests) -> None:
         value="",
         problem="Value '' cannot be used as a path (it is blank or contains a null byte).",
         how_to_fix="Provide a non-blank path without null bytes.",
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
+        expected='an existing file',
         verbose=False,
     )

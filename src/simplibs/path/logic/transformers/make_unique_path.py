@@ -1,16 +1,16 @@
-import os
 from pathlib import Path
 from simplibs.types import int_positive
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...exceptions import SimplibsPathError
 # Inners
-from ._helpers import split_name
-from ._validations import raise_unique_path_exhausted_error
+from ._tools import is_name_taken, split_name
+from ._validations import raise_unique_path_exhausted_error, raise_unique_path_inaccessible_error
 from .normalize_entry_path import normalize_entry_path
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def make_unique_path(
     path: PathLike,
     *,
@@ -33,22 +33,29 @@ def make_unique_path(
     Raises:
         ParamError: If `path` has no final name (a filesystem root).
         OperationError: If every variant up to `max_attempts` is taken.
-        AccessError: If the path cannot be normalized.
+        AccessError: If the path cannot be normalized, or a name cannot be looked at
+            (too long, no permission).
     """
 
     # 1. Normalize the wanted path as an entry (directory resolved, name kept)
     normalized = normalize_entry_path(path)
 
-    # 2. The wanted path is free — keep it as it is
-    if not os.path.lexists(normalized):
-        return normalized
-
-    # 3. Try "name (1).ext", "name (2).ext", ... until one is free
+    # 2. The wanted name first, then "name (1).ext", "name (2).ext", ...
     stem, suffix = split_name(normalized)
-    for number in range(1, max_attempts + 1):
-        candidate = normalized.with_name(f"{stem} ({number}){suffix}")
-        if not os.path.lexists(candidate):
+    candidate = normalized
+    try:
+        for number in range(1, max_attempts + 1):
+            if not is_name_taken(candidate):
+                return candidate
+            candidate = normalized.with_name(f"{stem} ({number}){suffix}")
+
+        # 2.1 The last variant still has to be looked at
+        if not is_name_taken(candidate):
             return candidate
+
+    # 3. A name that cannot be looked at must not pass as free
+    except OSError as caught_exc:
+        raise_unique_path_inaccessible_error(candidate, caught_exc)
 
     # 4. Every candidate within the limit is taken
     raise_unique_path_exhausted_error(normalized, max_attempts)

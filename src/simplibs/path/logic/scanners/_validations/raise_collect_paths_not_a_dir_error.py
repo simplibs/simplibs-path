@@ -1,14 +1,20 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import StateError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_collect_paths_not_a_dir_error(path: Path) -> NoReturn:
-    """Raise StateError when a scan root is an existing file instead of a directory."""
+    """Raise StateError when a scan root is an existing file instead of a directory.
+
+    Raises:
+        StateError: Always.
+    """
 
     # 1. Raise structured StateError wrapping a NotADirectoryError exception
     raise StateError(
-        error_name="COLLECT_PATHS_NOT_A_DIRECTORY",
+        error_name="COLLECT_PATHS_NOT_A_DIRECTORY_ERROR",
         label=f"root directory '{path}'",
         value=str(path),
         problem=(
@@ -20,7 +26,7 @@ def raise_collect_paths_not_a_dir_error(path: Path) -> NoReturn:
             "Provide a path to a directory instead of a regular file.",
             f"Check if '{path}' was mistakenly passed instead of its parent directory.",
         ),
-        exception=NotADirectoryError,
+        exception=(SimplibsPathError, NotADirectoryError),
     )
 
 
@@ -29,6 +35,5 @@ _DESIGN_NOTES = """
 
 ## Purpose
 Counterpart of `raise_collect_paths_not_found_error`: the root exists, but
-is a file. Renamed from `raise_ensure_collect_paths_not_a_dir_error`; the
-card itself is unchanged.
+is a file.
 """

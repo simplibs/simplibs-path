@@ -1,3 +1,4 @@
+from typing import Any
 import asyncio
 from pathlib import Path
 import pytest
@@ -15,8 +16,7 @@ def _make_tree(root: Path) -> None:
     (root / ".git" / "config").write_text("x")
 
 
-def test_collect_paths_contract(subtests, tmp_path) -> None:
-    """Verify the execution and construction contract of the CollectPaths action."""
+def test_collect_paths_contract(subtests: Any, tmp_path: Path) -> None:
     _make_tree(tmp_path)
     base = tmp_path.resolve()
     assert_action(
@@ -42,12 +42,12 @@ def test_collect_paths_contract(subtests, tmp_path) -> None:
     )
 
 
-def test_collect_paths_defaults_collect_files_only(tmp_path) -> None:
+def test_collect_paths_defaults_collect_files_only(tmp_path: Path) -> None:
     _make_tree(tmp_path)
     assert [p.name for p in CollectPaths()(tmp_path)] == ["a.py", "b.txt"]
 
 
-def test_collect_paths_options_are_stored_per_instance(tmp_path) -> None:
+def test_collect_paths_options_are_stored_per_instance(tmp_path: Path) -> None:
     _make_tree(tmp_path)
     shallow = CollectPaths(recursive=False)
     deep = CollectPaths()
@@ -55,22 +55,24 @@ def test_collect_paths_options_are_stored_per_instance(tmp_path) -> None:
     assert [p.name for p in deep(tmp_path)] == ["a.py", "b.txt"]
 
 
-def test_collect_paths_filters_and_ignore_names(tmp_path) -> None:
+def test_collect_paths_filters_and_ignore_names(tmp_path: Path) -> None:
     _make_tree(tmp_path)
     assert [p.name for p in CollectPaths(include_filter=lambda p: p.suffix == ".py")(tmp_path)] == ["a.py"]
     assert "config" in {p.name for p in CollectPaths(ignore_names=None)(tmp_path)}
 
 
-def test_collect_paths_both_flags_off_raises_when_it_runs(tmp_path) -> None:
-    with pytest.raises(ParamError):
+def test_collect_paths_both_flags_off_raises_when_it_runs(tmp_path: Path) -> None:
+    with pytest.raises(ParamError) as caught:
         CollectPaths(collect_files=False, collect_dirs=False)(tmp_path)
+    assert caught.value.error_name == "NOTHING_TO_COLLECT_ERROR"
 
 
-def test_collect_paths_rejects_a_bare_string_for_ignore_names_when_it_runs(tmp_path) -> None:
-    with pytest.raises(ParamError):
+def test_collect_paths_rejects_a_bare_string_for_ignore_names_when_it_runs(tmp_path: Path) -> None:
+    with pytest.raises(ParamError) as caught:
         CollectPaths(ignore_names=".git")(tmp_path)
+    assert caught.value.error_name == "IGNORE_NAMES_NOT_A_COLLECTION_ERROR"
 
 
-def test_collect_paths_runs_asynchronously(tmp_path) -> None:
+def test_collect_paths_runs_asynchronously(tmp_path: Path) -> None:
     _make_tree(tmp_path)
     assert [p.name for p in asyncio.run(CollectPaths().acall(tmp_path))] == ["a.py", "b.txt"]

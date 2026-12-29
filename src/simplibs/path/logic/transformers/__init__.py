@@ -24,4 +24,6 @@ a free name for it. None of them changes the disk.
 | `normalize_path`        | Function | Absolute, `~`-expanded, collapsed (and by default resolved) path.     |
 | `rebase_path`           | Function | Maps a path from a source root to a target root.                      |
 | `relativize_path`       | Function | Expresses a path relative to a root.                                  |
+| `_tools` | Folder | Steps of the transformers. |
+| `_validations` | Folder | The error cards of the transformers. |
 """

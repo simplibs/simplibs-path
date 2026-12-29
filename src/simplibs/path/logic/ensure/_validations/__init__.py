@@ -11,7 +11,6 @@ _DESIGN_NOTES = """
 ## Purpose
 Internal diagnostic helpers raising structured exceptions for the
 functions in `ensure/` (`ensure_dir`, `ensure_file`, `ensure_parent_dir`).
-These five files moved here unchanged from `validators/_validations/`.
 
 ## Internal Components Registry
 

@@ -1,5 +1,7 @@
 from typing import Any, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsPathError
 
 
 def raise_rule_param_not_path_error(
@@ -7,22 +9,22 @@ def raise_rule_param_not_path_error(
     param_name: str,
     value: Any,
 ) -> NoReturn:
-    """Raise ParamError when a rule's path constructor parameter is not a usable path."""
+    """Raise ParamError when a rule's path constructor parameter is not a usable path.
+
+    Raises:
+        ParamError: Always.
+    """
 
     # 1. Raise structured ParamError wrapping a TypeError
     raise ParamError(
         error_name="RULE_PARAM_NOT_PATH_ERROR",
         label=f"{rule_name}.{param_name}",
         value=value,
-        problem=(
-            f"Parameter '{param_name}' of {rule_name}() must be a non-blank str or a Path "
+        problem=f"Parameter '{param_name}' of {rule_name}() must be a non-blank str or a Path "
             f"without a null byte, got {value!r} of type '{type(value).__name__}'.",
-        ),
         expected="A non-blank string or a Path instance.",
-        how_to_fix=(
-            f"Pass a directory path as '{param_name}', e.g. Path('src') or 'src'.",
-        ),
-        exception=TypeError,
+        how_to_fix=f"Pass a directory path as '{param_name}', e.g. Path('src') or 'src'.",
+        exception=(SimplibsPathError, TypeError),
     )
 
 

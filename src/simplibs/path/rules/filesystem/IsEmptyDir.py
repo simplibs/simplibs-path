@@ -1,9 +1,9 @@
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from ...logic.checks._helpers import to_path
+from ...commons import to_path, build_path_rule_exception
+from ...exceptions import SimplibsPathError
 from ...logic.checks import is_empty_dir
-from .._helpers import build_path_rule_exception
 
 
 class IsEmptyDir(Rule):
@@ -58,6 +58,7 @@ class IsEmptyDir(Rule):
             context=context,
             problem=f"Path {value!r} is not an existing, empty directory.",
             how_to_fix="Provide a path to an existing directory that contains nothing.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

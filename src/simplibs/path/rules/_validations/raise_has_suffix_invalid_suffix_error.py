@@ -1,9 +1,15 @@
 from typing import Any, NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ...exceptions import SimplibsPathError
 
 
 def raise_has_suffix_invalid_suffix_error(suffix: Any) -> NoReturn:
-    """Raise ParamError when a HasSuffix suffix has an invalid shape."""
+    """Raise ParamError when a HasSuffix suffix has an invalid shape.
+
+    Raises:
+        ParamError: Always.
+    """
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
@@ -20,7 +26,7 @@ def raise_has_suffix_invalid_suffix_error(suffix: Any) -> NoReturn:
             "Start each suffix with a dot, e.g. '.py' instead of 'py'.",
             "Remove path separators from the suffix.",
         ),
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
     )
 
 

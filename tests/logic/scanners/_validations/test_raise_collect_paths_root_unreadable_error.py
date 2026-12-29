@@ -1,39 +1,40 @@
 from pathlib import Path
+from typing import Any
+
 import pytest
-from simplibs.exception.testing import assert_exception_function
 from simplibs.exception import AccessError
+from simplibs.exception.testing import assert_exception_function
+
+from simplibs.path import SimplibsPathError
 from simplibs.path.logic.scanners._validations import raise_collect_paths_root_unreadable_error
 
 
-@pytest.mark.parametrize(
-    "path, caught_exc",
-    [
-        (Path("/root/secure"), PermissionError("Permission denied")),
-        (Path("protected_dir"), OSError("Input/output error")),
-    ],
-)
-def test_raise_collect_paths_root_unreadable_error_contract(subtests, path, caught_exc) -> None:
-    """Verify raise_collect_paths_root_unreadable_error produces a well-formed AccessError card."""
+CAUSE = PermissionError("refused")
 
-    def raising_wrapper(target_path, exc):
-        raise_collect_paths_root_unreadable_error(target_path, exc)
 
-    assert_exception_function(
+@pytest.mark.parametrize("path", [Path("some/root"), Path("root")])
+def test_raise_collect_paths_root_unreadable_error_contract(subtests: Any, path: Path) -> None:
+    exc = assert_exception_function(
         subtests,
-        raising_wrapper,
-        invalid_params=(path, caught_exc),
+        raise_collect_paths_root_unreadable_error,
+        invalid_params=(path, CAUSE),
         exception_type=AccessError,
-        error_name="COLLECT_PATHS_ROOT_UNREADABLE",
+        error_name="COLLECT_PATHS_ROOT_UNREADABLE_ERROR",
         label=f"root directory '{path}'",
-        expected="A root directory the current user is allowed to read.",
         value=str(path),
         problem=(
             f"Cannot list the entries of '{path}'.",
-            f"OS reported: {caught_exc}",
+            f"OS reported: {CAUSE}",
         ),
+        expected="A root directory the current user is allowed to read.",
         how_to_fix=(
             f"Check read and execute permissions of '{path}'.",
             "Scan a directory you have access to, or run with sufficient permissions.",
         ),
+        exception=(SimplibsPathError, CAUSE),
         verbose=False,
     )
+
+    assert isinstance(exc, SimplibsPathError)
+    assert isinstance(exc, type(CAUSE))
+    assert exc.__cause__ is CAUSE

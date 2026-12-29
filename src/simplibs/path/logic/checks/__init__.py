@@ -26,4 +26,5 @@ pathlib directly.
 | `is_path_writable` | Function | A path that could be written to now — with no side effects.           |
 | `is_valid_filename`| Function | A string usable as a file name (portable by default).                 |
 | `is_within`        | Function | A path lies inside a root directory (symlink-safe by default).        |
+| `_tools` | Folder | Steps of the checks. |
 """

@@ -1,14 +1,20 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_path_has_no_name_error(path: Path) -> NoReturn:
-    """Raise ParamError when a path has no final name component to work with."""
+    """Raise ParamError when a path has no final name component to work with.
+
+    Raises:
+        ParamError: Always.
+    """
 
     # 1. Raise structured ParamError wrapping a ValueError (what pathlib raises too)
     raise ParamError(
-        error_name="PATH_HAS_NO_NAME",
+        error_name="PATH_HAS_NO_NAME_ERROR",
         label=f"path '{path}'",
         value=str(path),
         problem=(
@@ -20,7 +26,7 @@ def raise_path_has_no_name_error(path: Path) -> NoReturn:
             "Provide a path that ends with a file or directory name.",
             "Normalize the path with `normalize_path` first if it is '.' or '..'.",
         ),
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
     )
 
 

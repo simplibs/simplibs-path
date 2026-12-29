@@ -29,7 +29,7 @@ pipeline = IsDir() >> CollectFiles() >> FilterPaths(rule=~IsHidden())
 
 # 4. Directly
 IsWithin("out").is_valid("out/reports/a.md")        # -> True
-IsWithin("out").validate("out/../secret.txt")       # raises a ValidationError card
+IsWithin("out").validate("out/../secret.txt")       # -> raises ValidationError: the path leaves "out"
 ```
 
 ## What every rule here guarantees
@@ -82,6 +82,7 @@ the disk unless it is a `filesystem/` rule (or `IsWithin` with `resolve_symlinks
 * [`IsFile`](#isfile) · [`IsDir`](#isdir) · [`IsSymlink`](#issymlink)
 * [`IsEmptyDir`](#isemptydir) · [`IsEmptyFile`](#isemptyfile)
 * [`IsPathReadable`](#ispathreadable) · [`IsPathWritable`](#ispathwritable)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../README.md#-rules--rules-for-paths)
 
@@ -234,6 +235,10 @@ fails, no single folder is to blame, so the failure card is the rule's own: it l
 that were tried, and its label is the `value_name` itself. The error name is `ANY_PARENT_NAME_IS_ERROR`,
 also for a value that is not a path.
 
+**In a scanner,** remember that every folder of the path is judged, also those *above* the scanned
+root: a project lying under `~/.cache/` is wholly inside a dot folder. To skip folders below the
+root, prefer `ignore_names`.
+
 [▲ Back to top](#-table-of-contents)
 
 ---
@@ -337,7 +342,7 @@ The path must lie **inside** the given root directory — the path-traversal gua
 gate = IsWithin("out")
 gate.is_valid("out/reports/a.md")        # -> True
 gate.is_valid("out/../secret.txt")       # -> False
-gate.validate("out2/a.md")               # raises — "out2" is not inside "out"
+gate.validate("out2/a.md")               # -> raises ValidationError: "out2" is not inside "out"
 
 IsWithin("out") >> WriteStep()           # as a pipeline gate on a computed path
 ```
@@ -462,7 +467,7 @@ An existing directory with no entries.
 
 ```python
 IsEmptyDir().is_valid("out")        # -> True
-validate(output_dir, IsEmptyDir())  # "only write into an empty folder"
+validate("out", IsEmptyDir())        # "only write into an empty folder"
 ```
 
 Delegates to [`is_empty_dir`](logic/README_PATH_CHECKS.md#is_empty_dir): an unlistable
@@ -495,7 +500,7 @@ A file that can be read, or a directory that can be listed.
 **`describe()`:** `"readable path"`. **Error name:** `IS_PATH_READABLE_ERROR`.
 
 ```python
-validate(source, IsPathReadable())
+validate("data/in.txt", IsPathReadable())
 ```
 
 Delegates to [`is_path_readable`](logic/README_PATH_CHECKS.md#is_path_readable): it
@@ -520,6 +525,40 @@ IsPathWritable().is_valid("missing/x.md")          # -> False (no such folder �
 Delegates to [`is_path_writable`](logic/README_PATH_CHECKS.md#is_path_writable). An
 earlier version created an empty file for a path that did not exist; it is now a pure
 check. A missing parent folder is `False` — creating it is `ensure_parent_dir`'s job.
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `IS_DIR_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsDir` | the value fails the rule |
+| `IS_EMPTY_DIR_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsEmptyDir` | the value fails the rule |
+| `IS_EMPTY_FILE_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsEmptyFile` | the value fails the rule |
+| `IS_FILE_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsFile` | the value fails the rule |
+| `IS_PATH_READABLE_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsPathReadable` | the value fails the rule |
+| `IS_PATH_WRITABLE_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsPathWritable` | the value fails the rule |
+| `IS_SYMLINK_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsSymlink` | the value fails the rule |
+| `PATH_EXISTS_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `PathExists` | the value fails the rule |
+| `ANY_PARENT_NAME_IS_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `AnyParentNameIs` | the value fails the rule |
+| `HAS_SUFFIX_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `HasSuffix` | the value fails the rule |
+| `IS_ABSOLUTE_PATH_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsAbsolutePath` | the value fails the rule |
+| `IS_HIDDEN_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsHidden` | the value fails the rule |
+| `IS_RELATIVE_PATH_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsRelativePath` | the value fails the rule |
+| `IS_VALID_FILENAME_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsValidFilename` | the value fails the rule |
+| `IS_WITHIN_ERROR` | `ValidationError` | `ValueError`, or `TypeError` for a non-path | `IsWithin` | the value fails the rule |
+| `NAME_IS_ERROR` | `ValidationError` | `TypeError` / `ValueError` | `NameIs` | the value is not a path (a failing name raises the card of the wrapped rule) |
+| `STEM_IS_ERROR` | `ValidationError` | `TypeError` / `ValueError` | `StemIs` | the value is not a path (a failing name raises the card of the wrapped rule) |
+| `PARENT_NAME_IS_ERROR` | `ValidationError` | `TypeError` / `ValueError` | `ParentNameIs` | the value is not a path (a failing name raises the card of the wrapped rule) |
+| `RULE_PARAM_NOT_BOOL_ERROR` | `ParamError` | `TypeError` | a rule constructor | an on/off option is not a `bool` |
+| `RULE_PARAM_NOT_CALLABLE_ERROR` | `ParamError` | `TypeError` | a rule constructor | the wrapped rule is not callable |
+| `RULE_PARAM_NOT_PATH_ERROR` | `ParamError` | `TypeError` | a rule constructor | the root is not a usable path |
+| `HAS_SUFFIX_NO_SUFFIXES_ERROR` | `ParamError` | `ValueError` | `HasSuffix()` | no suffix was given |
+| `HAS_SUFFIX_INVALID_SUFFIX_ERROR` | `ParamError` | `ValueError` | `HasSuffix()` | a suffix is malformed |
+
+Every card of the table also carries `SimplibsPathError`. A name ending in `_UNREACHABLE_ERROR` (`NameIs`, `StemIs`, `ParentNameIs`, `IsValidFilename`) means `build_exception` was asked about a value that passes the rule; it wraps `RuntimeError`.
 
 [▲ Back to top](#-table-of-contents)
 

@@ -3,12 +3,13 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike, PathPredicate, RecursionDepth
+from ...exceptions import SimplibsPathError
 # Inners
-from ._helpers import scan_paths
-from .ignore_names import DEFAULT_IGNORE_NAMES
+from ._tools import scan_paths
+from .constants import DEFAULT_IGNORE_NAMES
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def collect_paths(
     root_dir: PathLike,
     *,
@@ -77,19 +78,16 @@ presets.
 
 ---
 
-## 1. What Changed From the Previous Version
-* **`ignore_dirs` → `ignore_names`**, applied to files too, with glob
-  patterns, and a narrower default (no more silently hidden `build/`, `dist/`).
-* **Broken symlinks and special files are no longer collected.** A positive
-  type check replaces two negative ones that an entry of neither kind slipped
-  through.
-* **Both flags off raises** instead of returning `[]` before even checking
-  the root.
-* **An unreadable root raises** instead of looking like an empty tree.
-* **One `scandir` per directory** instead of up to five `stat` calls per entry.
+## 1. What a Scan Collects
+* **`ignore_names` applies to files and directories** and takes glob patterns;
+  the default hides no ordinary source folder such as `build/` or `dist/`.
+* **A positive type check.** Only a file or a directory is collected, so broken
+  symlinks and special files never are.
+* **Both flags off raises**, and so does an unreadable root: neither may look
+  like an empty tree.
 * **`Collection`, not `Iterable`, for `ignore_names`.** `@validate_call`
-  checks `Iterable[...]` by iterating it — which would exhaust a generator
-  argument before the function ever saw it.
+  checks `Iterable[...]` by iterating it, which would exhaust a generator
+  before the function saw it.
 
 ## 2. Sorted by Path Parts
 `Path` objects compare part by part, so `a/b.txt` sorts after the directory

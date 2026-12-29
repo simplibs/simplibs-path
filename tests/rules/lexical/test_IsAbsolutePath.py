@@ -1,12 +1,13 @@
+from typing import Any
 from pathlib import Path
 from simplibs.exception import ValidationError
 from simplibs.exception.testing import assert_exception_function, Kwargs
 from simplibs.rules.testing import assert_rule_contract
+from simplibs.path import SimplibsPathError
 from simplibs.path.rules import IsAbsolutePath
 
 
-def test_is_absolute_path_contract(subtests, tmp_path) -> None:
-    """Verify the complete contract of the IsAbsolutePath rule."""
+def test_is_absolute_path_contract(subtests: Any, tmp_path: Path) -> None:
     assert_rule_contract(
         subtests,
         rule=IsAbsolutePath(),
@@ -18,11 +19,11 @@ def test_is_absolute_path_contract(subtests, tmp_path) -> None:
     )
 
 
-def test_is_absolute_path_does_not_touch_the_disk(tmp_path) -> None:
+def test_is_absolute_path_does_not_touch_the_disk(tmp_path: Path) -> None:
     assert IsAbsolutePath().is_valid(tmp_path / "does" / "not" / "exist") is True
 
 
-def test_is_absolute_path_card(subtests) -> None:
+def test_is_absolute_path_card(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=IsAbsolutePath().validate,
@@ -35,12 +36,12 @@ def test_is_absolute_path_card(subtests) -> None:
         expected="an absolute path",
         problem="Path 'rel/x' is not absolute.",
         how_to_fix="Provide an absolute path, or make it absolute with normalize_path().",
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
         verbose=False,
     )
 
 
-def test_is_absolute_path_card_for_a_non_path(subtests) -> None:
+def test_is_absolute_path_card_for_a_non_path(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=IsAbsolutePath().validate,
@@ -49,6 +50,8 @@ def test_is_absolute_path_card_for_a_non_path(subtests) -> None:
         error_name="IS_ABSOLUTE_PATH_ERROR",
         value=5,
         problem="Value 5 of type 'int' is not a string or Path.",
-        exception=TypeError,
+        exception=(SimplibsPathError, TypeError),
+        expected="an absolute path",
+        how_to_fix="Provide a path as a str or a Path object.",
         verbose=False,
     )

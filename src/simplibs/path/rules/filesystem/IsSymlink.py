@@ -2,7 +2,8 @@ from pathlib import Path
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from .._helpers import build_path_rule_exception, check_path
+from ...commons import build_path_rule_exception, check_path
+from ...exceptions import SimplibsPathError
 
 
 class IsSymlink(Rule):
@@ -52,6 +53,7 @@ class IsSymlink(Rule):
             context=context,
             problem=f"Path {value!r} is not a symbolic link.",
             how_to_fix="Provide a path to a symbolic link.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

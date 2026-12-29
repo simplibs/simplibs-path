@@ -7,6 +7,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.0.0] - 2026-12-29
+
+The first stable release.
+
+### ⚠️ Breaking
+
+* `simplibs.path.tools` is now `simplibs.path.shared_api` (the same five functions). There is no alias.
+* Error names end with `_ERROR`: `COLLECT_PATHS_NOT_A_DIRECTORY`, `COLLECT_PATHS_ROOT_NOT_FOUND`, `COLLECT_PATHS_ROOT_UNREADABLE`, `DIRECTORY_CREATION_FAILED`, `FILE_CREATION_FAILED`, `FILE_NOT_FOUND`, `IGNORE_NAMES_NOT_A_COLLECTION`, `INVALID_PATH_SUFFIX`, `NOTHING_TO_COLLECT`, `PATH_HAS_NO_NAME`, `PATH_IS_NOT_A_DIRECTORY`, `PATH_IS_NOT_A_FILE`, `PATH_NORMALIZATION_FAILED`, `PATH_NOT_WITHIN_ROOT`, `UNIQUE_PATH_EXHAUSTED`.
+* `relativize_path` and `rebase_path` keep the final name of the path: a symlink is no longer replaced by its target.
+* Requires `simplibs-exception>=1.5.0`, `simplibs-rules>=1.2.0`, `simplibs-types>=1.0.0`, `simplibs-validate>=1.3.0` and `simplibs-actions>=1.1.0`.
+
+### ✨ Added
+
+* `SimplibsPathError`, the mark of every error of the library, exported from the root.
+* `filter_paths` and `FilterPaths` accept any iterable of paths, a generator included.
+* The error `UNIQUE_PATH_INACCESSIBLE_ERROR` of `make_unique_path`.
+* Python 3.14.
+
+### 🐛 Fixed
+
+* A refusal of the system (permissions, a name that is too long) is an `AccessError` in `ensure_*` and `collect_*`, on every Python version.
+* A file in the way of a needed directory is a `StateError` in all `ensure_*` functions.
+* A symlink loop is an `AccessError` also on Python 3.13+; `is_within` answers `False` for it.
+* `normalize_entry_path` resolves `link/../x` the way the operating system does.
+* `make_unique_path` no longer reports a name it cannot look at as free.
+* `is_valid_filename` rejects `CONIN$`, `CONOUT$`, `COM¹²³` and `LPT¹²³`.
+
+### 🔄 Changed
+
+* The inner folder structure; the public imports other than `tools` are the same.
+
+---
+
 ## [0.2.0] - 2026-11-01
 
 ### ✨ Added

@@ -2,7 +2,8 @@ from pathlib import Path
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from .._helpers import build_path_rule_exception, check_path
+from ...commons import build_path_rule_exception, check_path
+from ...exceptions import SimplibsPathError
 
 
 class IsDir(Rule):
@@ -52,6 +53,7 @@ class IsDir(Rule):
             context=context,
             problem=f"Path {value!r} is not an existing directory.",
             how_to_fix="Provide a path to an existing directory.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

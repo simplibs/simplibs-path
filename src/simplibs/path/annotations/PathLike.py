@@ -38,6 +38,6 @@ messages short ("non-blank string | Path") and avoids bytes-based
 ## 3. Not a Rule Input Type
 
 Rules never raise on a wrong input type — they use `to_path` (see
-`_helpers/to_path.py`) and answer `False`. This annotation is for the
+`commons/to_path.py`) and answer `False`. This annotation is for the
 `@validate_call` boundary of functions only.
 """

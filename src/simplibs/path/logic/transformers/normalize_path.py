@@ -3,11 +3,13 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...exceptions import SimplibsPathError
+from .._commons import resolve_path
 # Inners
 from ._validations import raise_normalize_path_error
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def normalize_path(
     path: PathLike,
     *,
@@ -41,7 +43,7 @@ def normalize_path(
 
         # 2.1 Follow symlinks and collapse ".." through the real filesystem
         if resolve_symlinks:
-            return expanded.resolve()
+            return resolve_path(expanded)
 
         # 2.2 Purely lexical — absolute and collapsed, symlinks untouched
         return Path(os.path.abspath(expanded))
@@ -60,23 +62,22 @@ what "the same path" means. It does not require the path to exist.
 
 ---
 
-## 1. Moved From `validators/`, Gained `resolve_symlinks`
-The function itself is unchanged. The new keyword `resolve_symlinks=False`
-covers the case where a symlinked location must be kept as written
-(`data -> /mnt/storage` stays `data`, not `/mnt/storage`). The default keeps
-the old behavior, which the scanners rely on: `collect_paths` resolves its
-root, so entries and any root passed to `rebase_path`/`relativize_path`
-agree only if both are resolved the same way.
+## 1. `resolve_symlinks`
+`resolve_symlinks=False` keeps a symlinked location as written
+(`data -> /mnt/storage` stays `data`). Resolving is the default, because the
+scanners resolve their root, and entries agree with a root passed to
+`rebase_path` or `relativize_path` only if both are resolved the same way.
 
 ## 2. Why the Null Byte Is Checked Explicitly
 `Path.resolve()` raises `ValueError` for it, but `os.path.abspath` (the
 non-resolving branch) does not. Checking first makes both modes fail
 identically, with the same card.
 
-## 3. Why `RuntimeError` Is Caught
-Before Python 3.13 a symlink loop surfaces from `resolve()` as
-`RuntimeError`, afterwards as `OSError`; an unknown `~user` is also a
-`RuntimeError`. Catching all three keeps the card stable across versions.
+## 3. Symlink Loops
+Up to Python 3.12 `resolve()` raises `RuntimeError` for a loop; from 3.13 it
+returns the path unchanged. `resolve_path` turns the second case back into an
+error, so a loop is an `AccessError` on every version. An unknown `~user` is a
+`RuntimeError` too.
 
 ## 4. Errors Are `AccessError`, Not `ValidationError`
 A bad *type* or a blank string never gets here — the `PathLike` annotation

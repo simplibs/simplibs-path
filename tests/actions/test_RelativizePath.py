@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.actions.testing import assert_action
@@ -6,8 +7,7 @@ from simplibs.path.annotations import PathLike
 from simplibs.path.actions import RelativizePath
 
 
-def test_relativize_path_contract(subtests, tmp_path) -> None:
-    """Verify the execution and construction contract of the RelativizePath action."""
+def test_relativize_path_contract(subtests: Any, tmp_path: Path) -> None:
     assert_action(
         subtests,
         RelativizePath(root=tmp_path),

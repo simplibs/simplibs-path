@@ -1,8 +1,8 @@
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from ...logic.checks._helpers import to_path
-from .._helpers import build_path_rule_exception
+from ...commons import to_path, build_path_rule_exception
+from ...exceptions import SimplibsPathError
 
 
 class IsRelativePath(Rule):
@@ -57,6 +57,7 @@ class IsRelativePath(Rule):
             context=context,
             problem=f"Path {value!r} is absolute.",
             how_to_fix="Provide a relative path, or make it relative with relativize_path().",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

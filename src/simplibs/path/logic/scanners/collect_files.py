@@ -3,12 +3,13 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike, PathPredicate, RecursionDepth
+from ...exceptions import SimplibsPathError
 # Inners
-from ._helpers import scan_paths
-from .ignore_names import DEFAULT_IGNORE_NAMES
+from ._tools import scan_paths
+from .constants import DEFAULT_IGNORE_NAMES
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def collect_files(
     root_dir: PathLike,
     *,
@@ -53,12 +54,8 @@ _DESIGN_NOTES = """
 # collect_files — Files Only
 
 ## Why a Real Function, Not a `functools.partial`
-The `CollectFiles` action used to be built from
-`partial(collect_paths, collect_files=True, collect_dirs=False)`. A partial
-only changes the *defaults* — the flags stayed in the signature, so
-`CollectFiles(collect_dirs=True)` quietly broke the "locked" promise, and
-`create_action` needs a `__name__` that a partial does not have.
-
-A function with the flags removed from its signature cannot be mis-used,
-has a truthful docstring, and wraps cleanly into an action.
+A partial only changes the *defaults*: the flags would stay in the signature,
+so `CollectFiles(collect_dirs=True)` would break the "locked" promise, and
+`create_action` needs a `__name__` that a partial does not have. A function
+without the flags cannot be misused and has a truthful docstring.
 """

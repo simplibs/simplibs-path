@@ -1,14 +1,17 @@
-import os
+import stat
 from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...exceptions import SimplibsPathError
+from .._commons import stat_or_none
 from ..transformers import normalize_path
 # Inners
+from ._tools import find_blocking_file
 from ._validations import raise_ensure_dir_error, raise_ensure_dir_not_a_dir_error
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def ensure_dir(
     path: PathLike,
 ) -> Path:
@@ -22,8 +25,8 @@ def ensure_dir(
         The normalized, guaranteed-to-exist directory `Path`.
 
     Raises:
-        StateError: If something that is not a directory (a file) already
-            occupies the path.
+        StateError: If something that is not a directory (a file) stands at
+            the path or at a place above it.
         AccessError: If the directory cannot be created due to
             insufficient permissions or another OS-level failure.
     """
@@ -32,8 +35,12 @@ def ensure_dir(
     normalized_path = normalize_path(path)
 
     # 2. Already exists — must be a directory, not a file
-    if normalized_path.exists():
-        if not normalized_path.is_dir():
+    try:
+        found = stat_or_none(normalized_path)
+    except OSError as caught_exc:
+        raise_ensure_dir_error(normalized_path, caught_exc)
+    if found is not None:
+        if not stat.S_ISDIR(found.st_mode):
             raise_ensure_dir_not_a_dir_error(normalized_path)
         return normalized_path
 
@@ -44,12 +51,12 @@ def ensure_dir(
     # 4. Creation failed
     except OSError as caught_exc:
 
-        # 4.1 Something else took the name meanwhile (a file created in the
-        #     gap since step 2) — a state problem, not a permission problem
-        if os.path.lexists(normalized_path) and not normalized_path.is_dir():
-            raise_ensure_dir_not_a_dir_error(normalized_path)
+        # 4.1 A file stands at the path or above it — a state problem, not a permission problem
+        blocking_file = find_blocking_file(normalized_path)
+        if blocking_file is not None:
+            raise_ensure_dir_not_a_dir_error(blocking_file)
 
-        # 4.2 Permissions, a read-only disk, a file in the parent chain, ...
+        # 4.2 Permissions, a read-only disk, a name that is too long, ...
         raise_ensure_dir_error(normalized_path, caught_exc)
 
     # 5. Return the guaranteed directory
@@ -66,18 +73,23 @@ why not. Returns the normalized path, so it chains
 
 ---
 
-## 1. Moved From `validators/`, Two Small Corrections
-* `except (PermissionError, OSError)` is now `except OSError` —
-  `PermissionError` is a subclass, the tuple said nothing extra.
-* The race "a file appeared between the check and `mkdir`" used to surface
-  as `AccessError` with a how-to-fix about permissions. It is now reported
-  as the `StateError` it really is (step 4.1).
+## 1. A State Problem Is Not a Permission Problem
+A file in the way, at the path itself or above it, is a `StateError` (step 4.1),
+not an `AccessError` with advice about permissions. It is looked for after
+`mkdir` failed, so the usual successful call pays nothing for it, and a file
+created in the gap since step 2 is reported the same way.
 
-## 2. A Symlink Is Followed
+## 2. The Check Uses `stat_or_none`
+`Path.exists()` answers differently across Python versions for a path the OS
+refuses to look at (it raises up to 3.13 and returns False from 3.14).
+`stat_or_none` tells "missing" from "refused" the same way everywhere, so a
+refused path is always an `AccessError`.
+
+## 3. A Symlink Is Followed
 `normalize_path` resolves symlinks first, so `ensure_dir("link")` for a
 dangling link creates the directory the link *points to*. That is the
 consistent meaning of "this path" everywhere in the library.
 
-## 3. Idempotent
+## 4. Idempotent
 Calling it on an existing directory touches nothing and costs one `stat`.
 """

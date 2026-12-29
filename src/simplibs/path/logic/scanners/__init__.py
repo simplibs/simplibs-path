@@ -3,7 +3,7 @@ from .collect_files import collect_files
 from .collect_paths import collect_paths
 from .filter_paths import filter_paths
 from .iter_paths import iter_paths
-from .ignore_names import (
+from .constants import (
     DEFAULT_IGNORE_NAMES,
     IGNORE_BUILD,
     IGNORE_ENV,
@@ -32,4 +32,8 @@ directories, and filtering lists of paths. Nothing here changes the disk.
 | `iter_paths`           | Function | Lazy, unsorted iterator over the paths of a tree.                    |
 | `DEFAULT_IGNORE_NAMES` | Constant | The names every scan skips by default.                               |
 | `IGNORE_*`             | Constant | The named groups it is built from (`IGNORE_GENERIC` is opt-in).      |
+| `constants` | Folder | The ignore-name sets (public). |
+| `_tools` | Folder | The steps of a scan. |
+| `_types` | Folder | `ScanEntry`. |
+| `_validations` | Folder | The error cards of the scanners. |
 """

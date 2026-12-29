@@ -1,3 +1,4 @@
+from typing import Any
 import pytest
 from simplibs.rules import IsTyping
 from simplibs.path.annotations import RecursionDepth
@@ -7,8 +8,7 @@ from simplibs.path.annotations import RecursionDepth
     "value",
     [True, False, 0, 1, 42, 100],
 )
-def test_recursion_depth_accepts_valid_values(value) -> None:
-    """Booleans and non-negative integers are valid recursion depths."""
+def test_recursion_depth_accepts_valid_values(value: Any) -> None:
     assert IsTyping(RecursionDepth).is_valid(value)
 
 
@@ -16,6 +16,5 @@ def test_recursion_depth_accepts_valid_values(value) -> None:
     "value",
     [-1, -42, 3.5, "True", "0", None, [1], {"depth": 1}],
 )
-def test_recursion_depth_rejects_invalid_values(value) -> None:
-    """Negative integers, floats, strings, and other types are rejected."""
+def test_recursion_depth_rejects_invalid_values(value: Any) -> None:
     assert not IsTyping(RecursionDepth).is_valid(value)

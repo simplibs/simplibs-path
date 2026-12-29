@@ -1,6 +1,6 @@
 from pathlib import Path
 # Outers
-from .._helpers import PathPartIs
+from .._base_class import PathPartIs
 
 
 class NameIs(PathPartIs):
@@ -16,10 +16,14 @@ class NameIs(PathPartIs):
 
     __slots__ = ()
 
+    _error_name = "NAME_IS_ERROR"
+    _unreachable_error_name = "NAME_IS_UNREACHABLE_ERROR"
     _part_name = "name"
 
     @staticmethod
     def _get_part(path: Path) -> str:
+
+        # 1. The final name
         return path.name
 
 

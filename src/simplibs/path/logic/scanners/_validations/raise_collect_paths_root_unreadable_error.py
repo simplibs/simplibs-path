@@ -1,17 +1,23 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import AccessError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_collect_paths_root_unreadable_error(
     path: Path,
     caught_exc: Exception,
 ) -> NoReturn:
-    """Raise AccessError when the scan root exists but its entries cannot be listed."""
+    """Raise AccessError when the scan root exists but its entries cannot be listed.
+
+    Raises:
+        AccessError: Always.
+    """
 
     # 1. Raise structured AccessError wrapping the caught OS exception
     raise AccessError(
-        error_name="COLLECT_PATHS_ROOT_UNREADABLE",
+        error_name="COLLECT_PATHS_ROOT_UNREADABLE_ERROR",
         label=f"root directory '{path}'",
         value=str(path),
         problem=(
@@ -23,7 +29,7 @@ def raise_collect_paths_root_unreadable_error(
             f"Check read and execute permissions of '{path}'.",
             "Scan a directory you have access to, or run with sufficient permissions.",
         ),
-        exception=type(caught_exc),
+        exception=(SimplibsPathError, caught_exc),
     )
 
 

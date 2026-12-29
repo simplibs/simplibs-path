@@ -2,13 +2,13 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...commons import is_valid_suffix
+from ...exceptions import SimplibsPathError
 # Inners
-from ._helpers import is_valid_suffix
-
 from ._validations import raise_invalid_suffix_error, raise_path_has_no_name_error
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def change_suffix(
     path: PathLike,
     new_suffix: str,
@@ -62,7 +62,7 @@ first gives one consistent card and rules out a suffix such as `"/etc"`,
 which could otherwise reach the directory part of a path.
 
 ## 2. The Shape Check Is Shared
-`is_valid_suffix` (package `_helpers/`) defines what a suffix looks like;
+`is_valid_suffix` (in `commons/`) defines what a suffix looks like;
 the `HasSuffix` rule uses the very same function.
 
 ## 3. Backslash Is Rejected on Every Platform

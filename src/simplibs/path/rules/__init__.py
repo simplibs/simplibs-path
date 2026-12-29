@@ -62,6 +62,15 @@ Each is a thin wrapper over a function in `checks/` or a pathlib call.
 Combine them with the usual operators: `IsFile() & HasSuffix(".py") & ~IsHidden()`.
 The description of that rule reads `existing file & suffix '.py' & not hidden path`.
 
+## Internal Components Registry
+
+| Component | Type | Description |
+| :--- | :--- | :--- |
+| `lexical` | Sub-package | Rules on the text of a path. |
+| `filesystem` | Sub-package | Rules that ask the disk. |
+| `_base_class` | Folder | `PathPartIs`. |
+| `_validations` | Folder | Errors of wrongly built rules. |
+
 ## Domain Folder: `__all__`
 As the other domain folders, this package defines `__all__` (the public
 rules); the sub-packages and helpers are importable but not part of it.

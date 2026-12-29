@@ -1,17 +1,23 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import AccessError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_ensure_dir_error(
     path: Path,
     caught_exc: Exception,
 ) -> NoReturn:
-    """Raise AccessError when directory creation fails due to OS or permission errors."""
+    """Raise AccessError when directory creation fails due to OS or permission errors.
+
+    Raises:
+        AccessError: Always.
+    """
 
     # 1. Raise structured AccessError wrapping the caught OS exception
     raise AccessError(
-        error_name="DIRECTORY_CREATION_FAILED",
+        error_name="DIRECTORY_CREATION_FAILED_ERROR",
         label=f"directory '{path}'",
         value=str(path),
         problem=(
@@ -23,7 +29,7 @@ def raise_ensure_dir_error(
             f"Check write permissions for parent directory '{path.parent}'.",
             "Verify that the storage device is mounted and has sufficient free space.",
         ),
-        exception=type(caught_exc),
+        exception=(SimplibsPathError, caught_exc),
     )
 
 
@@ -35,6 +41,6 @@ Provides a structured exception when `ensure_dir` encounters an OS-level or
 permission error while attempting to create a directory tree using `mkdir`.
 
 ## Integration
-- **Caller**: `ensure_dir` in `simplibs/path/logic/ensure_dir.py`.
+- **Caller**: `ensure_dir` in `simplibs/path/logic/ensure/ensure_dir.py`.
 - Emits a structured `AccessError` wrapping the caught exception instance.
 """

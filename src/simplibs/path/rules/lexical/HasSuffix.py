@@ -1,9 +1,8 @@
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from ...logic.transformers._helpers import is_valid_suffix
-from ...logic.checks._helpers import to_path
-from .._helpers import build_path_rule_exception
+from ...commons import is_valid_suffix, to_path, build_path_rule_exception
+from ...exceptions import SimplibsPathError
 from .._validations import (
     raise_has_suffix_invalid_suffix_error,
     raise_has_suffix_no_suffixes_error,
@@ -103,6 +102,7 @@ class HasSuffix(Rule):
             context=context,
             problem=f"Path {value!r} does not have {self.describe()}.",
             how_to_fix=f"Provide a path with {self.describe()}.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

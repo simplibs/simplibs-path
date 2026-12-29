@@ -44,12 +44,10 @@ from simplibs.path import collect_files, collect_paths, iter_paths, filter_paths
 | `False`      | Only the root's own entries (depth 0).                         |
 | `0`, `1`, … | A maximum depth: `0` = the root's own entries, `1` = one level deeper, … |
 
-## A note on `Collection` instead of `Iterable`
+## A note on `ignore_names` and `filter_paths`
 
-`ignore_names` and `filter_paths(paths)` take a **collection** (list, tuple, set,
-frozenset), not an arbitrary iterable. `@validate_call` checks `Iterable[...]` by
-iterating it — which would silently exhaust a generator before the function ever saw it.
-A generator is therefore rejected with a clear `ValidationError`; wrap it in `list(...)`.
+`ignore_names` takes a **collection** (list, tuple, set, frozenset). `filter_paths(paths)`
+takes any **iterable**, also a generator such as the result of `iter_paths`; it is read once.
 A bare **string** for `ignore_names` is rejected too (it would be split into characters).
 
 ---
@@ -62,6 +60,7 @@ A bare **string** for `ignore_names` is rejected too (it would be split into cha
 * [`iter_paths`](#iter_paths)
 * [`filter_paths`](#filter_paths)
 * [`ignore_names` — what a scan skips](#ignore_names--what-a-scan-skips)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-logicscanners--look-at-a-directory-tree)
 
@@ -117,11 +116,29 @@ collect_paths("project", ignore_names=DEFAULT_IGNORE_NAMES | {"fixtures"})
 **Under the hood:**
 
 ```python
-@validate_call
-def collect_paths(root_dir, *, recursive=True, include_filter=None, exclude_filter=None,
-                  ignore_names=DEFAULT_IGNORE_NAMES, collect_files=True,
-                  collect_dirs=False) -> list[Path]:
-    return sorted(scan_paths(root_dir, recursive=recursive, ...))
+@validate_call(exception=SimplibsPathError)
+def collect_paths(
+    root_dir: PathLike,
+    *,
+    recursive: RecursionDepth = True,
+    include_filter: PathPredicate | None = None,
+    exclude_filter: PathPredicate | None = None,
+    ignore_names: Collection[str] | None = DEFAULT_IGNORE_NAMES,
+    collect_files: bool = True,
+    collect_dirs: bool = False,
+) -> list[Path]:
+
+    return sorted(
+        scan_paths(
+            root_dir,
+            recursive=recursive,
+            include_filter=include_filter,
+            exclude_filter=exclude_filter,
+            ignore_names=ignore_names,
+            collect_files=collect_files,
+            collect_dirs=collect_dirs,
+        )
+    )
 ```
 
 `scan_paths` (internal) does all checks and preparation **when called** — both flags,
@@ -156,7 +173,27 @@ collect_files("project", include_filter=HasSuffix(".py", ".md"))
 **Under the hood:**
 
 ```python
-return sorted(scan_paths(root_dir, ..., collect_files=True, collect_dirs=False))
+@validate_call(exception=SimplibsPathError)
+def collect_files(
+    root_dir: PathLike,
+    *,
+    recursive: RecursionDepth = True,
+    include_filter: PathPredicate | None = None,
+    exclude_filter: PathPredicate | None = None,
+    ignore_names: Collection[str] | None = DEFAULT_IGNORE_NAMES,
+) -> list[Path]:
+
+    return sorted(
+        scan_paths(
+            root_dir,
+            recursive=recursive,
+            include_filter=include_filter,
+            exclude_filter=exclude_filter,
+            ignore_names=ignore_names,
+            collect_files=True,
+            collect_dirs=False,
+        )
+    )
 ```
 
 It is a real function rather than a `functools.partial` of `collect_paths`: a partial
@@ -192,7 +229,27 @@ collect_dirs("project", exclude_filter=NameIs(StartsWith("_")))
 **Under the hood:**
 
 ```python
-return sorted(scan_paths(root_dir, ..., collect_files=False, collect_dirs=True))
+@validate_call(exception=SimplibsPathError)
+def collect_dirs(
+    root_dir: PathLike,
+    *,
+    recursive: RecursionDepth = True,
+    include_filter: PathPredicate | None = None,
+    exclude_filter: PathPredicate | None = None,
+    ignore_names: Collection[str] | None = DEFAULT_IGNORE_NAMES,
+) -> list[Path]:
+
+    return sorted(
+        scan_paths(
+            root_dir,
+            recursive=recursive,
+            include_filter=include_filter,
+            exclude_filter=exclude_filter,
+            ignore_names=ignore_names,
+            collect_files=False,
+            collect_dirs=True,
+        )
+    )
 ```
 
 [▲ Back to top](#-table-of-contents)
@@ -231,9 +288,27 @@ first = next(iter_paths("project"))
 **Under the hood:**
 
 ```python
-@validate_call
-def iter_paths(root_dir, *, ...) -> Iterator[Path]:
-    return scan_paths(root_dir, ...)            # prepared now, walked lazily
+@validate_call(exception=SimplibsPathError)
+def iter_paths(
+    root_dir: PathLike,
+    *,
+    recursive: RecursionDepth = True,
+    include_filter: PathPredicate | None = None,
+    exclude_filter: PathPredicate | None = None,
+    ignore_names: Collection[str] | None = DEFAULT_IGNORE_NAMES,
+    collect_files: bool = True,
+    collect_dirs: bool = False,
+) -> Iterator[Path]:
+
+    return scan_paths(
+        root_dir,
+        recursive=recursive,
+        include_filter=include_filter,
+        exclude_filter=exclude_filter,
+        ignore_names=ignore_names,
+        collect_files=collect_files,
+        collect_dirs=collect_dirs,
+    )
 ```
 
 `iter_paths` is an ordinary function that *returns* a generator, not a generator function.
@@ -253,7 +328,7 @@ have, such as the result of an earlier pipeline step.
 
 **Parameters:**
 
-* `paths` (*Collection[Path]*): A list, tuple or set of paths (not a generator).
+* `paths` (*Iterable[Path]*): Any iterable of paths, a generator included.
 * `rule` (*PathPredicate*): A `Rule` or `(Path) -> bool` callable. **Required.**
 
 **Returns:**
@@ -265,14 +340,22 @@ have, such as the result of an earlier pipeline step.
 ```python
 paths = collect_files("project")
 filter_paths(paths, HasSuffix(".py"))
+filter_paths(iter_paths("project"), HasSuffix(".py"))
 filter_paths(paths, lambda p: p.stat().st_size > 1_000_000)
 ```
 
 **Under the hood:**
 
 ```python
-predicate = as_path_predicate(rule)              # a Rule becomes its bound is_valid
-return [path for path in paths if predicate(path)]
+@validate_call(exception=SimplibsPathError, materialize_iterators=True)
+def filter_paths(
+    paths: Iterable[Path],
+    rule: PathPredicate,
+) -> list[Path]:
+
+    predicate = as_path_predicate(rule)
+
+    return [path for path in paths if predicate(path)]
 ```
 
 `rule` is required because a filter without one would only copy the list. Exceptions
@@ -316,6 +399,22 @@ choice.
 
 **Why `frozenset`.** A mutable default shared by every call could be changed by accident
 and affect all later scans. A frozenset cannot, and `|` still builds a new, extended one.
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+| Error name | Card | Wraps | Raised by | When |
+|---|---|---|---|---|
+| `COLLECT_PATHS_ROOT_NOT_FOUND_ERROR` | `NotFoundError` | `FileNotFoundError` | all four scanners | the root does not exist |
+| `COLLECT_PATHS_NOT_A_DIRECTORY_ERROR` | `StateError` | `NotADirectoryError` | all four scanners | the root is not a directory |
+| `COLLECT_PATHS_ROOT_UNREADABLE_ERROR` | `AccessError` | the caught error | all four scanners | the root cannot be listed |
+| `IGNORE_NAMES_NOT_A_COLLECTION_ERROR` | `ParamError` | `TypeError` | all four scanners | `ignore_names` is a single string |
+| `NOTHING_TO_COLLECT_ERROR` | `ParamError` | `ValueError` | `collect_paths`, `iter_paths` | both collect flags are `False` |
+
+Every card also carries `SimplibsPathError`. A wrong argument type or a blank path is a `ValidationError` from `validate_call`, without that marker. Normalizing the root can also raise `PATH_NORMALIZATION_FAILED_ERROR`.
 
 [▲ Back to top](#-table-of-contents)
 

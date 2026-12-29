@@ -1,6 +1,6 @@
 from pathlib import Path
 # Outers
-from .._helpers import PathPartIs
+from .._base_class import PathPartIs
 
 
 class StemIs(PathPartIs):
@@ -15,10 +15,14 @@ class StemIs(PathPartIs):
 
     __slots__ = ()
 
+    _error_name = "STEM_IS_ERROR"
+    _unreachable_error_name = "STEM_IS_UNREACHABLE_ERROR"
     _part_name = "stem"
 
     @staticmethod
     def _get_part(path: Path) -> str:
+
+        # 1. The name without its last suffix
         return path.stem
 
 

@@ -1,14 +1,20 @@
 from pathlib import Path
 from typing import NoReturn
 from simplibs.exception import NotFoundError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_ensure_file_not_found_error(path: Path) -> NoReturn:
-    """Raise NotFoundError when a required file is missing and create=False."""
+    """Raise NotFoundError when a required file is missing and create=False.
+
+    Raises:
+        NotFoundError: Always.
+    """
 
     # 1. Raise structured NotFoundError wrapping a FileNotFoundError exception
     raise NotFoundError(
-        error_name="FILE_NOT_FOUND",
+        error_name="FILE_NOT_FOUND_ERROR",
         label=f"file '{path}'",
         value=str(path),
         problem=(
@@ -20,7 +26,7 @@ def raise_ensure_file_not_found_error(path: Path) -> NoReturn:
             f"Ensure the file exists at '{path}' before invoking ensure_file.",
             "Set `create=True` if you want ensure_file to create missing files automatically.",
         ),
-        exception=FileNotFoundError,
+        exception=(SimplibsPathError, FileNotFoundError),
     )
 
 
@@ -31,6 +37,6 @@ _DESIGN_NOTES = """
 Provides a structured exception when `ensure_file` is called with `create=False` and the target file does not exist.
 
 ## Integration
-- **Caller**: `ensure_file` in `simplibs/path/base/ensure_file.py`.
+- **Caller**: `ensure_file` in `simplibs/path/logic/ensure/ensure_file.py`.
 - Emits a structured `NotFoundError` wrapping a `FileNotFoundError`.
 """

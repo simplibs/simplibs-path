@@ -1,9 +1,9 @@
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from ...logic.checks._helpers import to_path
+from ...commons import to_path, build_path_rule_exception
+from ...exceptions import SimplibsPathError
 from ...logic.checks import is_path_readable
-from .._helpers import build_path_rule_exception
 
 
 class IsPathReadable(Rule):
@@ -58,6 +58,7 @@ class IsPathReadable(Rule):
             context=context,
             problem=f"Path {value!r} is not readable (it is missing, not a regular file or directory, or access is denied).",
             how_to_fix="Provide a path to a file or directory you have permission to read.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 

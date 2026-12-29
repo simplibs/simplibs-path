@@ -1,9 +1,9 @@
 from typing import Any
 from simplibs.rules import Rule
 # Outers
-from ...logic.checks._helpers import to_path
+from ...commons import to_path, build_path_rule_exception
+from ...exceptions import SimplibsPathError
 from ...logic.checks import is_path_writable
-from .._helpers import build_path_rule_exception
 
 
 class IsPathWritable(Rule):
@@ -58,19 +58,16 @@ class IsPathWritable(Rule):
             context=context,
             problem=f"Path {value!r} is not writable (access is denied, its folder is missing, or the name is taken by something else).",
             how_to_fix="Provide a path you have permission to write to, inside an existing directory.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 
 _DESIGN_NOTES = """
 # IsPathWritable — Writable path
 
-## Moved and Corrected
-This rule existed in `rules/IsPathWritable.py` and delegated to a function
-that **created an empty file** for a path that did not exist. The function
-now probes without a trace (see `is_path_writable`), so the rule is safe to
-use as a pure check. The `error_name` follows the rules library's
-`<NAME>_ERROR` convention (`IS_PATH_WRITABLE_ERROR`, formerly
-`PATH_NOT_WRITABLE_ERROR`).
+## No Side Effects
+The rule delegates to `is_path_writable`, which probes without creating
+anything, so it is safe to use as a pure check.
 
 ## Accepted Values
 An existing file, an existing directory, or a path of a not-yet-existing file

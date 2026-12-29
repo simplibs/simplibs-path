@@ -2,10 +2,10 @@ import os
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
-# Inners
-from ._helpers import to_path
+from ...commons import to_path
+from ...exceptions import SimplibsPathError
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def is_path_readable(
     path: PathLike,
     *,
@@ -15,8 +15,8 @@ def is_path_readable(
 
     Args:
         path: The file or directory to check.
-        _validate_call: Internal bypass switch for `@validate_call` — rules
-            pass `False` because they have already checked the input type.
+        _validate_call: Reserved switch of `@validate_call`. False skips the
+            validation of the arguments; trusted internal callers pass it.
 
     Returns:
         True for an existing regular file that can be opened for reading, or

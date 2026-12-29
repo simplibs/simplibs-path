@@ -2,6 +2,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/simplibs-path)](https://pypi.org/project/simplibs-path/)
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/downloads/)
+[![tests](https://github.com/simplibs/simplibs-path/actions/workflows/tests.yml/badge.svg)](https://github.com/simplibs/simplibs-path/actions/workflows/tests.yml)
 [![Licence](https://img.shields.io/badge/licence-MIT-green)](https://github.com/simplibs/simplibs-path/blob/main/LICENSE)
 
 **Paths you can trust — normalize, check, ensure and scan, without surprises.**
@@ -52,6 +53,18 @@ traps seriously:
 * **Honest about time.** A filesystem answer is true *now*; the docs say where a check
   is a fail-fast message rather than a guarantee.
 
+```python
+from simplibs.path import ensure_dir, is_empty_dir  # functions
+from simplibs.path.rules import IsEmptyDir      # the same check as a rule
+from simplibs.path.actions import CollectFiles  # a function as a pipeline step
+
+empty = ensure_dir("build/empty")
+
+is_empty_dir(empty)                              # -> True
+IsEmptyDir().is_valid(empty)                     # -> True
+(IsEmptyDir() >> CollectFiles())(empty)          # -> []
+```
+
 ---
 
 ## 📦 Installation
@@ -59,6 +72,14 @@ traps seriously:
 ```bash
 pip install simplibs-path
 ```
+
+Requires Python 3.11+. Installed with it:
+
+* `simplibs-exception` — the structured error cards
+* `simplibs-rules` — the `Rule` classes
+* `simplibs-types` — the building blocks of the annotations
+* `simplibs-validate` — validation of function arguments
+* `simplibs-actions` — the pipeline `Action`s
 
 ---
 
@@ -109,6 +130,7 @@ await pipeline.acall("~/project")      # the same, off the event loop
 ```python
 from simplibs.path import is_within, is_valid_filename, make_unique_path
 
+target = "out/report.md"
 is_within(target, "out")                 # symlink-safe containment check
 is_valid_filename("what?.md")            # -> False ('?' is forbidden on Windows)
 make_unique_path("out/report.md")        # -> out/report (1).md, if the name is taken
@@ -124,12 +146,15 @@ src/simplibs/path/
 │   ├── transformers/     ◄── normalize_path, normalize_entry_path, rebase_path, relativize_path, change_suffix, make_unique_path
 │   ├── checks/           ◄── is_empty_dir, is_hidden_path, is_path_readable, is_path_writable, is_valid_filename, is_within
 │   ├── ensure/           ◄── ensure_dir, ensure_file, ensure_parent_dir
-│   └── scanners/         ◄── collect_paths, collect_files, collect_dirs, iter_paths, filter_paths, ignore_names
+│   └── scanners/         ◄── collect_paths, collect_files, collect_dirs, iter_paths, filter_paths, DEFAULT_IGNORE_NAMES
 ├── rules/                ◄── Rule classes over the functions (domain folder)
 │   ├── lexical/          ◄── Judge a path by its text — HasSuffix, NameIs, StemIs, ParentNameIs, AnyParentNameIs, IsAbsolutePath, ...
 │   └── filesystem/       ◄── Ask the disk — PathExists, IsFile, IsDir, IsSymlink, IsEmptyDir, ...
 ├── actions/              ◄── Action classes over the functions (domain folder)
-└── annotations/          ◄── Shared types — PathLike, PathPredicate, RecursionDepth
+├── annotations/          ◄── Shared types — PathLike, PathPredicate, RecursionDepth
+├── exceptions/           ◄── SimplibsPathError, the mark of every error of this library
+├── shared_api/           ◄── Helpers for authors of their own path rules
+└── commons/              ◄── Internal bricks shared by the folders above
 ```
 
 Everything in `logic/` and the three public types is importable straight from
@@ -304,6 +329,20 @@ Use them in your own signatures so your functions accept exactly what this libra
 
 ---
 
+## 🧰 `shared_api/` — Helpers for rule authors
+
+| Function | Description |
+|---|---|
+| `to_path` | A `str` or `Path` as a `Path`, or `None`. |
+| `check_path` | A filesystem check that answers `False` instead of raising. |
+| `is_valid_suffix` | Does the text have the shape of a file suffix. |
+| `build_path_rule_exception` | The failure card of a path rule. |
+| `build_not_a_path_exception` | The card for a value that is not a path. |
+
+➡️ [README_PATH_SHARED_API](https://github.com/simplibs/simplibs-path/blob/main/docs/README_PATH_SHARED_API.md)
+
+---
+
 ## 🪟 Platform Notes
 
 The library is written for Windows and POSIX alike, and where they differ it says so:
@@ -326,16 +365,42 @@ The library is written for Windows and POSIX alike, and where they differ it say
 Functions raise structured [`simplibs.exception`](https://pypi.org/project/simplibs-exception/)
 cards rather than bare `OSError`s:
 
-| Exception         | Raised when                                                                         |
-|-------------------|-------------------------------------------------------------------------------------|
-| `ValidationError` | An argument has the wrong type or shape (e.g. a blank path) — via `validate_call`.  |
-| `ParamError`      | An argument combination is unusable (path outside its root, both collect flags off, a malformed suffix). |
-| `NotFoundError`   | A required path or scan root does not exist.                                        |
-| `StateError`      | The filesystem is in the wrong state (a file where a directory is needed, ...).     |
-| `AccessError`     | The operating system refused (permissions, unresolvable path).                      |
-| `OperationError`  | An operation ran out of options (no free numbered name left).                       |
+| Exception | Error name | Raised when |
+|---|---|---|
+| `ValidationError` | — | an argument has the wrong type or shape, via `validate_call` |
+| `ParamError` | `PATH_NOT_WITHIN_ROOT_ERROR` | a path lies outside its root |
+| `ParamError` | `INVALID_PATH_SUFFIX_ERROR` | a new suffix is malformed |
+| `ParamError` | `PATH_HAS_NO_NAME_ERROR` | a path has no final name |
+| `ParamError` | `IGNORE_NAMES_NOT_A_COLLECTION_ERROR` | `ignore_names` is a single string |
+| `ParamError` | `NOTHING_TO_COLLECT_ERROR` | both collect flags are off |
+| `ParamError` | `HAS_SUFFIX_*`, `RULE_PARAM_*` | a rule is built with wrong arguments |
+| `NotFoundError` | `FILE_NOT_FOUND_ERROR` | a required file is missing |
+| `NotFoundError` | `COLLECT_PATHS_ROOT_NOT_FOUND_ERROR` | a scan root is missing |
+| `StateError` | `PATH_IS_NOT_A_DIRECTORY_ERROR` | a file stands where a directory is needed |
+| `StateError` | `PATH_IS_NOT_A_FILE_ERROR` | something else stands where a file is needed |
+| `StateError` | `COLLECT_PATHS_NOT_A_DIRECTORY_ERROR` | a scan root is not a directory |
+| `AccessError` | `PATH_NORMALIZATION_FAILED_ERROR` | a path cannot be resolved |
+| `AccessError` | `DIRECTORY_CREATION_FAILED_ERROR` | a directory cannot be created |
+| `AccessError` | `FILE_CREATION_FAILED_ERROR` | a file cannot be created |
+| `AccessError` | `COLLECT_PATHS_ROOT_UNREADABLE_ERROR` | a scan root cannot be listed |
+| `AccessError` | `UNIQUE_PATH_INACCESSIBLE_ERROR` | a name cannot be checked |
+| `OperationError` | `UNIQUE_PATH_EXHAUSTED_ERROR` | no numbered name is free |
+
+The cards of failing rules are listed in [README_PATH_RULES](https://github.com/simplibs/simplibs-path/blob/main/docs/README_PATH_RULES.md#errors-of-this-package).
 
 Predicates (`checks/`, `rules/`) never raise for disk problems — they return `False`.
+
+Every error the library raises also carries `SimplibsPathError`, so one `except` catches all
+that came from it:
+
+```python
+from simplibs.path import SimplibsPathError, ensure_dir
+
+try:
+    ensure_dir("out")
+except SimplibsPathError as error:
+    print(error)
+```
 
 ---
 

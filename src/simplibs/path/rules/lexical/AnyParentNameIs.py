@@ -1,8 +1,9 @@
 from pathlib import Path
 from typing import Any
 # Outers
-from ...logic.checks._helpers import to_path
-from .._helpers import PathPartIs, build_path_rule_exception
+from ...commons import to_path, build_path_rule_exception
+from ...exceptions import SimplibsPathError
+from .._base_class import PathPartIs
 
 
 class AnyParentNameIs(PathPartIs):
@@ -13,7 +14,11 @@ class AnyParentNameIs(PathPartIs):
 
     Example:
         validate(path, AnyParentNameIs(Equals("tests")))     # tests/a.py and tests/unit/a.py
-        exclude_filter = AnyParentNameIs(StartsWith("."))    # anything inside a dot folder
+        exclude_filter = AnyParentNameIs(Equals("fixtures"))  # anything inside a fixtures folder
+
+    Every folder of the path is judged, also those ABOVE the root of a scan: a
+    project lying under `~/.cache/` is wholly inside a dot folder. In a scanner,
+    prefer `ignore_names`, which looks only below the root.
     """
 
     __slots__ = ()
@@ -71,6 +76,7 @@ class AnyParentNameIs(PathPartIs):
             context=context,
             problem=problem,
             how_to_fix="Provide a path that lies inside a folder whose name satisfies the rule.",
+            exception=(SimplibsPathError, ValueError),
         )
 
 
@@ -93,6 +99,12 @@ Every folder above the path, the nearest first. The root, the drive and the
 current folder (`.`) have no name, and `..` is a step to the parent, not a
 name — none of them is judged. The path itself is not judged either: its own
 name is the business of `NameIs`.
+
+## Folders Above a Scan Root Count Too
+The scanners hand over absolute paths, and the rule cannot know where the scan
+started. A broad rule such as `StartsWith(".")` can therefore exclude a whole
+project because of where it lies; `ignore_names` is the tool that looks only
+below the root.
 
 ## A Path Without a Folder Fails
 `Path("a.py")` has nothing above it, so no name can satisfy the rule — the

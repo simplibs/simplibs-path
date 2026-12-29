@@ -1,3 +1,4 @@
+from typing import Any
 import asyncio
 import os
 from pathlib import Path
@@ -9,8 +10,7 @@ from simplibs.path.annotations import PathLike
 from simplibs.path.actions import NormalizePath
 
 
-def test_normalize_path_contract(subtests, tmp_path) -> None:
-    """Verify the execution and construction contract of the NormalizePath action."""
+def test_normalize_path_contract(subtests: Any, tmp_path: Path) -> None:
     messy = tmp_path / "a" / ".." / "b"
     assert_action(
         subtests,
@@ -33,7 +33,7 @@ def test_normalize_path_is_an_action_with_the_function_docstring() -> None:
     assert "Normalize a path" in NormalizePath.__doc__
 
 
-def test_normalize_path_keeps_symlinks_when_asked(tmp_path) -> None:
+def test_normalize_path_keeps_symlinks_when_asked(tmp_path: Path) -> None:
     real = tmp_path / "real"
     real.mkdir()
     try:
@@ -46,6 +46,6 @@ def test_normalize_path_keeps_symlinks_when_asked(tmp_path) -> None:
     assert followed == (real / "f.txt").resolve()
 
 
-def test_normalize_path_runs_asynchronously_in_a_thread(tmp_path) -> None:
+def test_normalize_path_runs_asynchronously_in_a_thread(tmp_path: Path) -> None:
     messy = tmp_path / "a" / ".." / "b"
     assert asyncio.run(NormalizePath().acall(messy)) == (tmp_path / "b").resolve()

@@ -2,13 +2,14 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...exceptions import SimplibsPathError
 # Inners
 from .change_suffix import change_suffix
 from .normalize_path import normalize_path
-from ._validations import raise_path_not_within_root_error
+from .relativize_path import relativize_path
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def rebase_path(
     path: PathLike,
     *,
@@ -30,7 +31,8 @@ def rebase_path(
             `change_suffix`); `None` keeps the original name.
 
     Returns:
-        The rebased, normalized `Path`.
+        The rebased `Path`: the target root resolved, the part below it as in
+        `relativize_path` (a symlink keeps its own name).
 
     Raises:
         ParamError: If `path` is not located inside `source_root`, or
@@ -38,16 +40,11 @@ def rebase_path(
         AccessError: If any of the paths cannot be normalized.
     """
 
-    # 1. Normalize all three paths the same way, so they are comparable
-    normalized_path = normalize_path(path)
-    normalized_source = normalize_path(source_root)
-    normalized_target = normalize_path(target_root)
+    # 1. Where the path lies inside the source tree (its final name kept)
+    relative = relativize_path(path, root=source_root)
 
-    # 2. Express the path relative to the source root
-    try:
-        relative = normalized_path.relative_to(normalized_source)
-    except ValueError:
-        raise_path_not_within_root_error(normalized_path, normalized_source)
+    # 2. The tree it moves to
+    normalized_target = normalize_path(target_root)
 
     # 3. Re-attach the relative part to the target root
     rebased = normalized_target / relative
@@ -70,6 +67,10 @@ below the root and optionally swapping the extension (`.py` → `.md`).
 No directory is created and nothing is checked for existence. Creating the
 parent directory is a separate, explicit step (`ensure_parent_dir`), so a
 pipeline can compute all targets first, check them, and only then write.
+
+## The Relative Part Comes From `relativize_path`
+Both functions answer "where does it lie inside the root" the same way, and
+raise the same error when it does not.
 
 ## `new_suffix=None` vs `""`
 `None` means "keep the name as is"; an empty string means "remove the

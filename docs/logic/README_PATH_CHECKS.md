@@ -42,6 +42,7 @@ messages, not as reservations — a real write must still handle its own errors.
 * [`is_hidden_path`](#is_hidden_path)
 * [`is_within`](#is_within)
 * [`is_valid_filename`](#is_valid_filename)
+* [Errors of this package](#errors-of-this-package)
 
 [⬅️ Back to main README](../../README.md#-logicchecks--predicates-that-never-raise)
 
@@ -72,19 +73,31 @@ is_path_readable("missing.txt")      # -> False
 **Under the hood:**
 
 ```python
-candidate = to_path(path)
-if candidate is None:
+@validate_call(exception=SimplibsPathError)
+def is_path_readable(
+    path: PathLike,
+    *,
+    _validate_call: bool = True,
+) -> bool:
+
+    candidate = to_path(path)
+    if candidate is None:
+        return False
+
+    try:
+
+        if candidate.is_dir():
+            with os.scandir(candidate):
+                return True
+
+        if candidate.is_file():
+            with candidate.open("rb"):
+                return True
+
+    except (OSError, ValueError):
+        return False
+
     return False
-try:
-    if candidate.is_dir():
-        with os.scandir(candidate):
-            return True
-    if candidate.is_file():
-        with candidate.open("rb"):
-            return True
-except (OSError, ValueError):
-    return False
-return False
 ```
 
 The file is actually **opened** (and the directory actually listed) rather than asked
@@ -125,21 +138,34 @@ is_path_writable("missing/x.txt")       # -> False  (no such folder — and none
 **Under the hood:**
 
 ```python
-candidate = to_path(path)
-if candidate is None:
-    return False
-try:
-    if candidate.is_dir():
-        return can_create_inside(candidate)
-    if candidate.is_file():
-        with candidate.open("ab"):            # append mode never changes the content
-            return True
-    if os.path.lexists(candidate):            # a broken symlink or a device holds the name
+@validate_call(exception=SimplibsPathError)
+def is_path_writable(
+    path: PathLike,
+    *,
+    _validate_call: bool = True,
+) -> bool:
+
+    candidate = to_path(path)
+    if candidate is None:
         return False
-    parent = candidate.parent
-    return parent.is_dir() and can_create_inside(parent)
-except (OSError, ValueError):
-    return False
+
+    try:
+
+        if candidate.is_dir():
+            return can_create_inside(candidate)
+
+        if candidate.is_file():
+            with candidate.open("ab"):
+                return True
+
+        if os.path.lexists(candidate):
+            return False
+
+        parent = candidate.parent
+        return parent.is_dir() and can_create_inside(parent)
+
+    except (OSError, ValueError):
+        return False
 ```
 
 `can_create_inside` creates an anonymous temporary file in the directory and discards it
@@ -179,11 +205,23 @@ is_empty_dir("notes.txt")         # -> False  (not a directory)
 **Under the hood:**
 
 ```python
-try:
-    with os.scandir(candidate) as entries:
-        return next(entries, None) is None      # first entry only
-except (OSError, ValueError):
-    return False
+@validate_call(exception=SimplibsPathError)
+def is_empty_dir(
+    path: PathLike,
+    *,
+    _validate_call: bool = True,
+) -> bool:
+
+    candidate = to_path(path)
+    if candidate is None:
+        return False
+
+    try:
+        with os.scandir(candidate) as entries:
+            return next(entries, None) is None
+
+    except (OSError, ValueError):
+        return False
 ```
 
 Only the first entry is read — a directory with a million files costs the same as an empty one.
@@ -220,17 +258,30 @@ is_hidden_path("report.txt", check_attributes=True)   # -> True if Windows marke
 **Under the hood:**
 
 ```python
-name = candidate.name
-if name.startswith(".") and name not in (".", ".."):
-    return True
+@validate_call(exception=SimplibsPathError)
+def is_hidden_path(
+    path: PathLike,
+    *,
+    check_attributes: bool = False,
+    _validate_call: bool = True,
+) -> bool:
 
-if check_attributes and os.name == "nt":
-    try:
-        attributes = getattr(candidate.stat(), "st_file_attributes", 0)
-    except OSError:
+    candidate = to_path(path)
+    if candidate is None:
         return False
-    return bool(attributes & stat.FILE_ATTRIBUTE_HIDDEN)
-return False
+
+    name = candidate.name
+    if name.startswith(".") and name not in (".", ".."):
+        return True
+
+    if check_attributes and os.name == "nt":
+        try:
+            attributes = getattr(candidate.stat(), "st_file_attributes", 0)
+        except OSError:
+            return False
+        return bool(attributes & stat.FILE_ATTRIBUTE_HIDDEN)
+
+    return False
 ```
 
 The dot convention costs no disk access, which matters in a filter running over a whole
@@ -276,14 +327,37 @@ is_within("out", "out", allow_equal=False)        # -> False
 **Under the hood:**
 
 ```python
-if resolve_symlinks:
-    candidate, base = candidate.resolve(), base.resolve()
-else:
-    candidate, base = Path(os.path.abspath(candidate)), Path(os.path.abspath(base))
+@validate_call(exception=SimplibsPathError)
+def is_within(
+    path: PathLike,
+    root: PathLike,
+    *,
+    resolve_symlinks: bool = True,
+    allow_equal: bool = True,
+    _validate_call: bool = True,
+) -> bool:
 
-if candidate == base:
-    return allow_equal
-return candidate.is_relative_to(base)
+    candidate = to_path(path)
+    base = to_path(root)
+    if candidate is None or base is None:
+        return False
+
+    try:
+
+        if resolve_symlinks:
+            candidate = resolve_path(candidate)
+            base = resolve_path(base)
+
+        else:
+            candidate = Path(os.path.abspath(candidate))
+            base = Path(os.path.abspath(base))
+
+    except (OSError, RuntimeError, ValueError):
+        return False
+
+    if candidate == base:
+        return allow_equal
+    return candidate.is_relative_to(base)
 ```
 
 `str(path).startswith(str(root))` is wrong in three ways — `/data/src2` starts with
@@ -328,7 +402,15 @@ is_valid_filename("a:b", portable=False)   # -> True on Linux, False on Windows
 **Under the hood:**
 
 ```python
-return find_filename_problem(name, portable=portable) is None
+@validate_call(exception=SimplibsPathError)
+def is_valid_filename(
+    name: str,
+    *,
+    portable: bool = True,
+    _validate_call: bool = True,
+) -> bool:
+
+    return find_filename_problem(name, portable=portable) is None
 ```
 
 `find_filename_problem(name, ...)` returns the *reason* as text
@@ -337,6 +419,14 @@ function feeds the [`IsValidFilename`](../README_PATH_RULES.md#isvalidfilename) 
 failure card, so the rule can never reject a name for one reason and explain it with
 another. Not checked: whether the name exists, and the total path length (Windows
 `MAX_PATH`).
+
+[▲ Back to top](#-table-of-contents)
+
+---
+
+### Errors of this package
+
+It raises no cards of its own: a disk problem gives `False`, and a wrong argument is a `ValidationError` from `validate_call`.
 
 [▲ Back to top](#-table-of-contents)
 

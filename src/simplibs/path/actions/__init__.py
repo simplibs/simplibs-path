@@ -62,6 +62,24 @@ paths = pipeline("~/project")
 All thirteen are synchronous actions, so `await action.acall(data)` runs them\
 in a worker thread — the right model for blocking file-system calls.
 
+## Internal Components Registry
+
+| Component | Type | Description |
+| :--- | :--- | :--- |
+| `ChangeSuffix` | Action | Wraps `change_suffix`. |
+| `CollectDirs` | Action | Wraps `collect_dirs`. |
+| `CollectFiles` | Action | Wraps `collect_files`. |
+| `CollectPaths` | Action | Wraps `collect_paths`. |
+| `EnsureDir` | Action | Wraps `ensure_dir`. |
+| `EnsureFile` | Action | Wraps `ensure_file`. |
+| `EnsureParentDir` | Action | Wraps `ensure_parent_dir`. |
+| `FilterPaths` | Action | Wraps `filter_paths`. |
+| `MakeUniquePath` | Action | Wraps `make_unique_path`. |
+| `NormalizeEntryPath` | Action | Wraps `normalize_entry_path`. |
+| `NormalizePath` | Action | Wraps `normalize_path`. |
+| `RebasePath` | Action | Wraps `rebase_path`. |
+| `RelativizePath` | Action | Wraps `relativize_path`. |
+
 ## Domain Folder: `__all__`
 
 Like `rules/`, this package defines `__all__` (the public actions).\

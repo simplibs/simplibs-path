@@ -2,12 +2,13 @@ from pathlib import Path
 from simplibs.validate import validate_call
 # Outers
 from ...annotations import PathLike
+from ...exceptions import SimplibsPathError
 from ..transformers import normalize_path
 # Inners
 from .ensure_dir import ensure_dir
 
 
-@validate_call
+@validate_call(exception=SimplibsPathError)
 def ensure_parent_dir(
     path: PathLike,
 ) -> Path:

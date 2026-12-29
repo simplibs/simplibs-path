@@ -1,13 +1,19 @@
 from typing import NoReturn
 from simplibs.exception import ParamError
+# Outers
+from ....exceptions import SimplibsPathError
 
 
 def raise_invalid_suffix_error(suffix: str) -> NoReturn:
-    """Raise ParamError when a new file suffix has an invalid shape."""
+    """Raise ParamError when a new file suffix has an invalid shape.
+
+    Raises:
+        ParamError: Always.
+    """
 
     # 1. Raise structured ParamError wrapping a ValueError
     raise ParamError(
-        error_name="INVALID_PATH_SUFFIX",
+        error_name="INVALID_PATH_SUFFIX_ERROR",
         label="new_suffix",
         value=suffix,
         problem=(
@@ -21,7 +27,7 @@ def raise_invalid_suffix_error(suffix: str) -> NoReturn:
             "Remove path separators ('/' or '\\\\') from the suffix.",
             "Use an empty string if the suffix should be removed.",
         ),
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
     )
 
 

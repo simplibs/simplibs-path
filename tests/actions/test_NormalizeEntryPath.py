@@ -1,3 +1,4 @@
+from typing import Any
 import asyncio
 import os
 from pathlib import Path
@@ -11,8 +12,7 @@ from simplibs.path.actions import NormalizeEntryPath
 from simplibs.path.annotations import PathLike
 
 
-def test_normalize_entry_path_contract(subtests, tmp_path) -> None:
-    """Verify the execution and construction contract of the action."""
+def test_normalize_entry_path_contract(subtests: Any, tmp_path: Path) -> None:
     messy = tmp_path / "a" / ".." / "b.txt"
     expected = (tmp_path / "b.txt").resolve()
 
@@ -31,6 +31,9 @@ def test_normalize_entry_path_contract(subtests, tmp_path) -> None:
         expected_input_type=PathLike,
         expected_output_type=Path,
         action_class=NormalizeEntryPath,
+        invalid_init_params=[((), {"unknown_option": 1})],
+        # An action without options refuses any option the way Python does
+        construction_exception_type=TypeError,
         verbose=False,
     )
 
@@ -42,13 +45,12 @@ def test_normalize_entry_path_is_an_action_with_the_function_docstring() -> None
 
 
 def test_normalize_entry_path_rejects_a_filesystem_root() -> None:
-    """A root has no final entry name."""
-    with pytest.raises(ParamError):
+    with pytest.raises(ParamError) as caught:
         NormalizeEntryPath()(Path.cwd().anchor)
+    assert caught.value.error_name == "PATH_HAS_NO_NAME_ERROR"
 
 
-def test_normalize_entry_path_resolves_a_symlinked_parent(tmp_path) -> None:
-    """A symlink in the directory part is resolved."""
+def test_normalize_entry_path_resolves_a_symlinked_parent(tmp_path: Path) -> None:
     real = tmp_path / "real"
     real.mkdir()
 
@@ -64,8 +66,7 @@ def test_normalize_entry_path_resolves_a_symlinked_parent(tmp_path) -> None:
     assert result == (real / "file.txt").resolve()
 
 
-def test_normalize_entry_path_preserves_a_final_symlink(tmp_path) -> None:
-    """The final symlink name is preserved instead of following its target."""
+def test_normalize_entry_path_preserves_a_final_symlink(tmp_path: Path) -> None:
     link = tmp_path / "link.txt"
 
     try:
@@ -79,7 +80,7 @@ def test_normalize_entry_path_preserves_a_final_symlink(tmp_path) -> None:
     assert result.name == "link.txt"
 
 
-def test_normalize_entry_path_runs_asynchronously_in_a_thread(tmp_path) -> None:
+def test_normalize_entry_path_runs_asynchronously_in_a_thread(tmp_path: Path) -> None:
     messy = tmp_path / "a" / ".." / "b.txt"
 
     assert asyncio.run(

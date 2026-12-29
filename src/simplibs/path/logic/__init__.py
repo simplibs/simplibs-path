@@ -16,10 +16,11 @@ propagates their public names.
 
 | Sub-package    | Kind                     | What it holds                                                                                   |
 | :------------- | :----------------------- | :---------------------------------------------------------------------------------------------- |
-| `transformers` | Pure path arithmetic     | `normalize_path`, `rebase_path`, `relativize_path`, `change_suffix`, `make_unique_path` — path in, path out. |
+| `transformers` | Pure path arithmetic     | `normalize_path`, `normalize_entry_path`, `rebase_path`, `relativize_path`, `change_suffix`, `make_unique_path` — path in, path out. |
 | `checks`       | Predicates with real logic | `is_empty_dir`, `is_hidden_path`, `is_path_readable`, `is_path_writable`, `is_valid_filename`, `is_within` — a `bool`, never an exception for disk problems. |
 | `ensure`       | Changes the disk         | `ensure_dir`, `ensure_file`, `ensure_parent_dir` — make a filesystem state true, return the normalized path. |
-| `scanners`     | Looks at a directory tree | `collect_paths`, `collect_files`, `collect_dirs`, `iter_paths`, `filter_paths`, plus the `ignore_names` constants. |
+| `scanners`     | Looks at a directory tree | `collect_paths`, `collect_files`, `collect_dirs`, `iter_paths`, `filter_paths`, plus the ignore-name constants. |
+| `_commons` | Folder | `resolve_path`, `stat_or_none`: bricks of several domains. |
 
 ## Layering
 The packages depend on each other in one direction only:
@@ -27,14 +28,12 @@ The packages depend on each other in one direction only:
 * `transformers` and `checks` are leaves — neither imports the other.
 * `ensure` and `scanners` build on `transformers` (every path is normalized first).
 
-Two small helpers are deliberately shared with the `rules/` package, which
-imports them directly: `to_path` (in `checks/_helpers`) and `is_valid_suffix`
-(in `transformers/_helpers`). That keeps one definition of "a usable path"
-and "a suffix shape" for functions and rules alike.
+What `rules/` and `shared_api/` also need (`to_path`, `is_valid_suffix`,
+`find_filename_problem`) lies one level up, in `commons/`.
 
 ## Why `logic` Is Its Own Folder
 Without it, the package root would mix four logic packages with `rules/`,
-`actions/` and `annotations/` — seven siblings of very different kinds. Grouping
+`actions/`, `annotations/` and the rest — siblings of very different kinds. Grouping
 the logic leaves the root readable as a map: *logic* (`logic`),
 *vocabulary of predicates* (`rules`), *vocabulary of pipeline steps*
 (`actions`) and *shared types* (`annotations`).

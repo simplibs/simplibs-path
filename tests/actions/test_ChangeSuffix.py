@@ -1,3 +1,4 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.actions.testing import assert_action
@@ -6,8 +7,7 @@ from simplibs.path.annotations import PathLike
 from simplibs.path.actions import ChangeSuffix
 
 
-def test_change_suffix_contract(subtests) -> None:
-    """Verify the execution and construction contract of the ChangeSuffix action."""
+def test_change_suffix_contract(subtests: Any) -> None:
     assert_action(
         subtests,
         ChangeSuffix(new_suffix=".md"),
@@ -28,9 +28,10 @@ def test_change_suffix_can_remove_a_suffix() -> None:
 
 
 @pytest.mark.parametrize("bad", ["md", ".", "/x"])
-def test_change_suffix_rejects_a_malformed_suffix_when_it_runs(bad) -> None:
-    with pytest.raises(ParamError):
+def test_change_suffix_rejects_a_malformed_suffix_when_it_runs(bad: Any) -> None:
+    with pytest.raises(ParamError) as caught:
         ChangeSuffix(new_suffix=bad)("a.txt")
+    assert caught.value.error_name == "INVALID_PATH_SUFFIX_ERROR"
 
 
 def test_change_suffix_requires_a_suffix() -> None:

@@ -1,13 +1,14 @@
+from typing import Any
 from pathlib import Path
 import pytest
 from simplibs.exception import ParamError, ValidationError
 from simplibs.exception.testing import assert_exception_function, Kwargs
 from simplibs.rules.testing import assert_rule_contract
+from simplibs.path import SimplibsPathError
 from simplibs.path.rules import HasSuffix
 
 
-def test_has_suffix_contract(subtests) -> None:
-    """Verify the complete contract of the HasSuffix rule."""
+def test_has_suffix_contract(subtests: Any) -> None:
     assert_rule_contract(
         subtests,
         rule=HasSuffix(".py", ".md"),
@@ -39,7 +40,7 @@ def test_has_suffix_case_sensitive_description() -> None:
 
 
 @pytest.mark.parametrize("name, expected", [("A.PY", True), ("a.Py", True), ("a.py", True)])
-def test_has_suffix_ignores_case_by_default(name, expected) -> None:
+def test_has_suffix_ignores_case_by_default(name: Any, expected: Any) -> None:
     assert HasSuffix(".py").is_valid(name) is expected
 
 
@@ -71,7 +72,6 @@ def test_has_suffix_empty_suffix_can_be_combined_with_others() -> None:
 
 
 def test_has_suffix_a_name_that_is_only_the_suffix_does_not_match() -> None:
-    """`.py` as a whole name is a hidden file without an extension."""
     assert HasSuffix(".py").is_valid(".py") is False
 
 
@@ -79,7 +79,7 @@ def test_has_suffix_looks_at_the_name_not_the_directories() -> None:
     assert HasSuffix(".py").is_valid("dir.py/readme.txt") is False
 
 
-def test_has_suffix_is_lexical_a_directory_name_matches_too(tmp_path) -> None:
+def test_has_suffix_is_lexical_a_directory_name_matches_too(tmp_path: Path) -> None:
     (tmp_path / "pkg.py").mkdir()
     assert HasSuffix(".py").is_valid(tmp_path / "pkg.py") is True
 
@@ -91,11 +91,12 @@ def test_has_suffix_stores_the_given_suffixes() -> None:
 
 
 def test_has_suffix_ignore_case_must_be_keyword_only() -> None:
-    with pytest.raises(ParamError):
+    with pytest.raises(ParamError) as caught:
         HasSuffix(".py", True)
+    assert caught.value.error_name == "HAS_SUFFIX_INVALID_SUFFIX_ERROR"
 
 
-def test_has_suffix_card_for_a_path_without_the_suffix(subtests) -> None:
+def test_has_suffix_card_for_a_path_without_the_suffix(subtests: Any) -> None:
     rule = HasSuffix(".py", ".md")
     assert_exception_function(
         subtests,
@@ -109,12 +110,12 @@ def test_has_suffix_card_for_a_path_without_the_suffix(subtests) -> None:
         expected="a path with suffix one of '.py', '.md'",
         problem="Path 'notes.txt' does not have suffix one of '.py', '.md'.",
         how_to_fix="Provide a path with suffix one of '.py', '.md'.",
-        exception=ValueError,
+        exception=(SimplibsPathError, ValueError),
         verbose=False,
     )
 
 
-def test_has_suffix_card_for_a_non_path(subtests) -> None:
+def test_has_suffix_card_for_a_non_path(subtests: Any) -> None:
     assert_exception_function(
         subtests,
         func=HasSuffix(".py").validate,
@@ -126,6 +127,6 @@ def test_has_suffix_card_for_a_non_path(subtests) -> None:
         expected="a path with suffix '.py'",
         problem="Value 5 of type 'int' is not a string or Path.",
         how_to_fix="Provide a path as a str or a Path object.",
-        exception=TypeError,
+        exception=(SimplibsPathError, TypeError),
         verbose=False,
     )
